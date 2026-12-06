@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Consultas en SQL</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+/* Diapositivas de sesión con la misma identidad del taller: tarjeta amplia por paso, barra de avance y navegación fija. */
+:root{
+  --bg:#eef2f6;
+  --surface:#ffffff;
+  --surface-2:#f4f7fa;
+  --ink:#24303d;
+  --muted:#5b6878;
+  --line:#c9d7e4;
+  --accent:#236fa1;
+  --accent-ink:#ffffff;
+  --accent-soft:#e3eef7;
+  --slate:#475577;
+  --ok:#24804f;
+  --ok-soft:#e5f3ea;
+  --warn:#a3501c;
+  --warn-soft:#f8ece3;
+  --font-display:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-body:"Source Sans 3", "Segoe UI", Arial, sans-serif;
+  --step--1:0.9rem;
+  --step-0:1.06rem;
+  --step-1:1.25rem;
+  --step-2:1.6rem;
+  --step-3:2.15rem;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121a23; --surface:#1a2430; --surface-2:#212d3b; --ink:#e3e9f0; --muted:#a3b0bf;
+    --line:#33475c; --accent:#6aaee0; --accent-ink:#0c1620; --accent-soft:#1d3347; --slate:#b4c0d9;
+    --ok:#6cc595; --ok-soft:#173326; --warn:#e6a073; --warn-soft:#3a2518; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121a23; --surface:#1a2430; --surface-2:#212d3b; --ink:#e3e9f0; --muted:#a3b0bf;
+  --line:#33475c; --accent:#6aaee0; --accent-ink:#0c1620; --accent-soft:#1d3347; --slate:#b4c0d9;
+  --ok:#6cc595; --ok-soft:#173326; --warn:#e6a073; --warn-soft:#3a2518; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:var(--step-0); line-height:1.65;
+  display:flex; flex-direction:column;
+}
+.top{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--bg);
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); padding-block:12px 8px;
+}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg)}
+.top-inner{max-width:62rem; margin:0 auto; display:flex; flex-direction:column; gap:8px}
+.top-row{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap}
+.course{font-size:var(--step--1); color:var(--muted); letter-spacing:.06em; text-transform:uppercase; font-weight:600}
+.section-name{font-size:var(--step--1); color:var(--accent); font-weight:700}
+.bar{height:6px; background:var(--line); border-radius:99px; overflow:hidden}
+.bar span{display:block; height:100%; width:0; background:var(--accent); transition:width .3s ease}
+main{
+  flex:1; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); padding-block:8px 24px;
+}
+.slide{
+  max-width:62rem; margin:0 auto; background:var(--surface); border:1px solid var(--line); border-radius:14px;
+  padding:clamp(22px,4vw,44px); display:flex; flex-direction:column; gap:16px;
+}
+.slide[hidden]{display:none!important}
+.eyebrow{font-size:var(--step--1); letter-spacing:.08em; text-transform:uppercase; color:var(--slate); font-weight:700; margin:0}
+h1,h2,h3{font-family:var(--font-display); color:var(--ink); text-wrap:balance; margin:0; line-height:1.2}
+h1{font-size:var(--step-3); color:var(--accent)}
+h2{font-size:var(--step-2)}
+h3{font-size:var(--step-1); color:var(--slate)}
+p{margin:0; max-width:68ch}
+.lead{font-size:var(--step-1); color:var(--muted); max-width:52ch}
+ul{margin:0; padding-left:1.3em; display:flex; flex-direction:column; gap:8px; max-width:68ch}
+strong{color:var(--ink)}
+.cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:16px}
+.cols > *{min-width:0}
+.panel{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; display:flex; flex-direction:column; gap:8px}
+.cols.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){ .cols.four{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:520px){ .cols.four{grid-template-columns:1fr} }
+.iana{display:grid; grid-template-columns:minmax(0,14rem) 1fr; gap:22px; align-items:center}
+.iana img{width:100%; border-radius:14px; border:1px solid var(--line); display:block}
+.iana-text{display:flex; flex-direction:column; gap:12px; min-width:0}
+@media (max-width:620px){ .iana{grid-template-columns:1fr} .iana img{max-width:14rem} }
+.panel h3{font-size:var(--step-0); font-family:var(--font-body); font-weight:700; color:var(--accent)}
+.formula{
+  font-family:var(--font-display); font-size:var(--step-1); background:var(--accent-soft); border-left:4px solid var(--accent);
+  padding:14px 18px; border-radius:6px; max-width:52ch;
+}
+.formula em{color:var(--accent); font-style:normal; font-weight:700}
+.compare{display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:14px}
+.compare > div{border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; min-width:0}
+.yes{background:var(--ok-soft); border:1px solid var(--ok)}
+.no{background:var(--warn-soft); border:1px solid var(--warn)}
+.tag{font-size:var(--step--1); font-weight:700; letter-spacing:.04em; text-transform:uppercase}
+.yes .tag{color:var(--ok)} .no .tag{color:var(--warn)}
+.table-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:8px}
+table{border-collapse:collapse; width:100%; min-width:34rem; font-size:var(--step--1)}
+th{background:var(--slate); color:var(--surface); text-align:left; padding:8px 12px; font-weight:600}
+td{padding:9px 12px; border-top:1px solid var(--line); vertical-align:top}
+.story{border:1px solid var(--line); border-radius:10px; overflow:hidden}
+.story div{display:grid; grid-template-columns:9.5rem 1fr; border-top:1px solid var(--line)}
+.story div:first-child{border-top:0}
+.story b{background:var(--surface-2); color:var(--slate); padding:9px 12px; font-size:var(--step--1)}
+.story span{padding:9px 12px; font-size:var(--step--1); min-width:0}
+@media (max-width:520px){ .story div{grid-template-columns:1fr} }
+.flow{display:flex; flex-direction:row; flex-wrap:wrap; gap:10px; align-items:stretch; list-style:none; padding:0; max-width:none}
+.flow li{flex:1 1 7rem; border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:var(--surface-2); display:flex; flex-direction:column; gap:4px; position:relative}
+.flow li:not(:last-child)::after{content:"\2192"; position:absolute; right:-10px; top:50%; transform:translate(50%,-50%); color:var(--muted); font-weight:700; z-index:1}
+@media (max-width:640px){ .flow{flex-direction:column} .flow li{flex:none} .flow li:not(:last-child)::after{content:"\2193"; right:50%; top:auto; bottom:-10px; transform:translate(50%,50%)} }
+.flow li.here{border-color:var(--accent); background:var(--accent-soft)}
+.flow li small{color:var(--muted); line-height:1.4}
+.flow li b{font-family:var(--font-display); font-size:var(--step-0)}
+.flow .chip{align-self:flex-start; font-size:.75rem; font-weight:700; color:var(--accent-ink); background:var(--accent); padding:1px 8px; border-radius:99px; letter-spacing:.03em}
+.diagram{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:16px; overflow-x:auto}
+.diagram svg{display:block; min-width:30rem; width:100%; max-width:40rem; height:auto; margin:0 auto}
+.legend{display:flex; flex-wrap:wrap; gap:8px 20px; font-size:var(--step--1); color:var(--muted)}
+.people{display:grid; grid-template-columns:repeat(auto-fit,minmax(16rem,1fr)); gap:16px}
+.person{border:1px solid var(--line); border-radius:12px; padding:18px; display:flex; gap:14px; align-items:flex-start; background:var(--surface-2)}
+.person > div{min-width:0; display:flex; flex-direction:column; gap:4px}
+.avatar{flex:none; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; font-family:var(--font-display); font-weight:700; font-size:1.2rem; background:var(--accent); color:var(--accent-ink)}
+.avatar.alt{background:var(--slate); color:var(--surface)}
+.note{background:var(--accent-soft); border-radius:10px; padding:14px 18px; max-width:68ch}
+.player{border:1px solid var(--accent); border-radius:12px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; background:var(--accent-soft)}
+.player h3{font-family:var(--font-body); font-size:var(--step-0); color:var(--accent)}
+.player audio{width:100%}
+.player .missing{font-size:var(--step--1); color:var(--muted)}
+.scenes{display:flex; flex-wrap:wrap; gap:8px; list-style:none; padding:0; max-width:none}
+.scenes li{border:1px solid var(--line); border-radius:99px; padding:4px 12px; font-size:var(--step--1); background:var(--surface)}
+.checks{list-style:none; padding:0}
+.checks li{display:flex; gap:10px}
+.checks li::before{content:""; flex:none; width:1.05em; height:1.05em; margin-top:.3em; border:2px solid var(--accent); border-radius:4px}
+button:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.template{border:1px solid var(--line); border-radius:10px; background:#ffffff; color:#24303d; padding:18px 20px; max-height:24rem; overflow:auto; font-size:var(--step--1)}
+.template p{margin:0 0 8px}
+.template table{min-width:0; font-size:inherit}
+.template th{color:#24303d}
+.tracks{gap:6px}
+.track{display:grid; grid-template-columns:minmax(0,15rem) 1fr; gap:4px 14px; align-items:center; padding:6px 0; border-top:1px solid var(--line)}
+.track:first-child{border-top:0}
+.track span{font-weight:600; font-size:var(--step--1); color:var(--ink)}
+.track audio{width:100%; min-width:0}
+.track .missing{grid-column:2}
+@media (max-width:560px){ .track{grid-template-columns:1fr} .track .missing{grid-column:1} }
+.actions{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+.status{font-size:var(--step--1); color:var(--ok)}
+.sign{display:flex; align-items:center; gap:12px; margin-top:6px}
+.sign .avatar{width:44px; height:44px; font-size:1rem}
+.sign small{display:block; color:var(--muted)}
+.sign b{color:var(--slate)}
+nav.controls{
+  position:sticky; bottom:0; z-index:5; background:var(--bg); border-top:1px solid var(--line);
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));
+}
+.controls-inner{max-width:62rem; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:12px}
+button{
+  font:inherit; font-weight:700; border-radius:10px; padding:10px 18px; cursor:pointer; border:2px solid var(--accent);
+  background:var(--surface); color:var(--accent);
+}
+a.button{display:inline-block; text-decoration:none; font-weight:700; border-radius:10px; padding:10px 18px; border:2px solid var(--accent)}
+a.button.primary, button.primary{background:var(--accent); color:var(--accent-ink)}
+button:disabled{opacity:.4; cursor:default}
+.dots{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; flex:1; min-width:0}
+.dots button{width:12px; height:12px; padding:0; border-radius:50%; border:2px solid var(--line); background:var(--surface)}
+.dots button.on{background:var(--accent); border-color:var(--accent)}
+.dots button.done{border-color:var(--accent)}
+@media (max-width:560px){ .dots{display:none} button{padding:10px 14px} }
+@media (prefers-reduced-motion:reduce){ .bar span{transition:none} }
+
+
+.cols.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){ .cols.three{grid-template-columns:1fr} }
+.datos td.hl{background:var(--warn-soft); color:var(--warn); font-weight:600}
+.datos{min-width:30rem}
+.narrow{max-width:24rem}
+.narrow table{min-width:0}
+.diagram.mid svg{max-width:52rem; min-width:40rem}
+.diagram.wide svg{max-width:none; min-width:46rem}
+.diagram.small svg{max-width:17rem; min-width:14rem}
+
+.code-wrap{position:relative; margin:0.4rem 0 1rem}
+pre.code{background:#f5f8fb; border:1px solid #d5dee8; border-radius:10px; padding:0.9rem 1rem; overflow:auto; font-family:ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size:0.86rem; line-height:1.5; color:#24303d; margin:0; white-space:pre}
+pre.code .kw{color:#1d5f8f; font-weight:700}
+pre.code .ty{color:#7a4fa0}
+pre.code .st{color:#9a4d16}
+pre.code .cm{color:#6b7787; font-style:italic}
+.code-wrap .copy{position:absolute; top:6px; right:6px; font-size:0.75rem; padding:4px 10px; min-height:0}
+.sqlerror{background:var(--warn-soft); color:var(--warn); border-radius:8px; padding:0.6rem 0.9rem; font-family:ui-monospace, Consolas, monospace; font-size:0.82rem; margin:0.3rem 0 1rem; overflow-wrap:anywhere}
+.sqlerror strong{font-family:inherit}
+table.resultado td{white-space:nowrap}
+.mapa{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.8rem; margin:0.8rem 0 1rem}
+.mapa .grupo{border:1.5px solid #b8cfe0; border-radius:12px; padding:0.8rem; background:var(--surface)}
+.mapa .grupo b{display:block; color:var(--accent); margin-bottom:0.2rem}
+.mapa .grupo small{display:block; color:var(--muted); margin-bottom:0.5rem}
+.mapa .chip{display:inline-block; border-radius:999px; padding:2px 10px; margin:2px 4px 2px 0; background:#e3eef7; color:#1d5f8f; font-family:ui-monospace, Consolas, monospace; font-size:0.8rem; font-weight:700}
+.mapa .chip.on{background:#f2b632; color:#3a2a00}
+.mapa .grupo.on{border-color:var(--accent); box-shadow:0 0 0 2px rgba(35,111,161,.15)}
+@media (max-width:760px){ .mapa{grid-template-columns:1fr} }
+.cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){ .cols.two{grid-template-columns:1fr} }
+.figura img{width:100%; height:auto; border:1px solid #d5dee8; border-radius:10px; background:#fff}
+table.reglas{min-width:38rem}
+table.reglas td:first-child{white-space:nowrap}
+
+.res-scroll{max-height:22rem; overflow:auto; border-radius:10px; margin-bottom:1rem}
+.res-scroll .table-wrap{margin:0}
+.venn{display:block; width:100%; max-width:15rem; height:auto; margin:0.2rem 0 0.6rem}
+.venns{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0.8rem; margin:0.6rem 0 1rem}
+.venns .panel{padding:0.8rem}
+.venns b{display:block; color:var(--accent); font-family:ui-monospace, Consolas, monospace; font-size:0.9rem}
+.venns small{display:block; color:var(--muted); line-height:1.4}
+@media (max-width:760px){ .venns{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.lado{display:grid; grid-template-columns:minmax(0,15rem) minmax(0,1fr); gap:1.2rem; align-items:start}
+@media (max-width:760px){ .lado{grid-template-columns:1fr} }
+.pregunta{border-left:4px solid var(--accent); background:var(--surface); border-radius:0 10px 10px 0; padding:0.7rem 1rem; margin:0.4rem 0 1rem; font-style:italic}
+.pregunta small{display:block; font-style:normal; color:var(--muted); margin-top:0.2rem}
+ul.preguntas{list-style:none; padding:0; margin:0.4rem 0 1rem}
+ul.preguntas li{border-left:4px solid var(--accent); background:var(--surface); border-radius:0 10px 10px 0; padding:0.6rem 1rem; margin:0 0 0.6rem}
+.nota-julian{background:#eef5ea; color:#2f5a23; border-radius:8px; padding:0.6rem 0.9rem; margin:0.3rem 0 1rem}
+.nota-julian b{display:block}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="top-row">
+      <span class="course">Bases de Datos · Sesión</span>
+      <span class="section-name" id="sectionName">Bienvenida</span>
+    </div>
+    <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+  </div>
+</header>
+
+<main id="slides">
+
+  <section class="slide" data-id="bienvenida" data-section="Bienvenida">
+    <p class="eyebrow">Sesión</p>
+    <h1>Consultas en SQL</h1>
+    
+    <p class="lead">Responder las preguntas de Catalina con los datos de Mi plata en orden.</p>
+    <p>Apreciados estudiantes:</p>
+    <p>Con las tablas creadas y pobladas, la base de datos ya puede responder preguntas como cuánto gastó Sofía en octubre, qué cuentas no tienen movimientos o en qué categorías se va la mayor parte del dinero. En esta sesión vamos a construir esas respuestas con la sentencia <code>SELECT</code>: primero uniendo tablas con <code>JOIN</code>, después resumiendo datos con las funciones de agregación y <code>GROUP BY</code>, y al final con subconsultas y vistas.</p>
+    <div class="mapa"><div class="grupo"><b>DDL · Definición de datos</b><small>Crea y modifica la estructura.</small><span class="chip">CREATE</span><span class="chip">ALTER</span><span class="chip">DROP</span></div><div class="grupo on"><b>DML · Manipulación de datos</b><small>Agrega, cambia, elimina y consulta los datos.</small><span class="chip">INSERT</span><span class="chip">UPDATE</span><span class="chip">DELETE</span><span class="chip on">SELECT</span></div><div class="grupo"><b>DCL · Control de acceso</b><small>Otorga y retira permisos.</small><span class="chip">GRANT</span><span class="chip">REVOKE</span></div></div>
+    <p>Todas las consultas de la sesión se ejecutaron en MySQL, y debajo de cada una está el resultado que produce.</p>
+
+  </section>
+
+  <section class="slide" data-id="datos" data-section="Los datos">
+    <p class="eyebrow">Los datos</p>
+    <h2>Las tablas de los ejemplos</h2>
+    
+    <p>Los ejemplos usan las siete tablas del núcleo del modelo de Julián, las mismas del taller del modelo físico:</p>
+    <div class="diagram wide" role="img" aria-label="Las siete tablas del núcleo: ciudad, persona, categoria, tipo_cuenta, moneda, cuenta y movimiento, con sus llaves primarias, sus llaves foráneas y sus relaciones de uno a muchos."><svg viewBox="0 0 1080 690" xmlns="http://www.w3.org/2000/svg" font-family="Source Sans 3, Arial, sans-serif"><g fill="none" stroke="currentColor" stroke-width="2" style="color:var(--slate)"><polyline points="250.0,64.0 380.0,64.0" fill="none"/><line x1="264.0" y1="52.0" x2="264.0" y2="76.0"/><line x1="274.0" y1="52.0" x2="274.0" y2="76.0"/><line x1="362.0" y1="64.0" x2="380.0" y2="49.0"/><line x1="362.0" y1="64.0" x2="380.0" y2="79.0"/><circle cx="350.0" cy="64.0" r="8" fill="var(--surface)"/><polyline points="610.0,80.0 740.0,80.0" fill="none"/><line x1="624.0" y1="68.0" x2="624.0" y2="92.0"/><circle cx="640.0" cy="80.0" r="8" fill="var(--surface)"/><line x1="722.0" y1="80.0" x2="740.0" y2="65.0"/><line x1="722.0" y1="80.0" x2="740.0" y2="95.0"/><circle cx="710.0" cy="80.0" r="8" fill="var(--surface)"/><polyline points="495.0,252.0 495.0,330.0" fill="none"/><line x1="507.0" y1="266.0" x2="483.0" y2="266.0"/><line x1="507.0" y1="276.0" x2="483.0" y2="276.0"/><line x1="495.0" y1="312.0" x2="510.0" y2="330.0"/><line x1="495.0" y1="312.0" x2="480.0" y2="330.0"/><circle cx="495.0" cy="300.0" r="8" fill="var(--surface)"/><polyline points="250.0,380.0 380.0,380.0" fill="none"/><line x1="264.0" y1="368.0" x2="264.0" y2="392.0"/><line x1="274.0" y1="368.0" x2="274.0" y2="392.0"/><line x1="362.0" y1="380.0" x2="380.0" y2="365.0"/><line x1="362.0" y1="380.0" x2="380.0" y2="395.0"/><circle cx="350.0" cy="380.0" r="8" fill="var(--surface)"/><polyline points="250.0,540.0 380.0,540.0" fill="none"/><line x1="264.0" y1="528.0" x2="264.0" y2="552.0"/><line x1="274.0" y1="528.0" x2="274.0" y2="552.0"/><line x1="362.0" y1="540.0" x2="380.0" y2="525.0"/><line x1="362.0" y1="540.0" x2="380.0" y2="555.0"/><circle cx="350.0" cy="540.0" r="8" fill="var(--surface)"/><polyline points="610.0,380.0 740.0,380.0" fill="none"/><line x1="624.0" y1="368.0" x2="624.0" y2="392.0"/><line x1="634.0" y1="368.0" x2="634.0" y2="392.0"/><line x1="722.0" y1="380.0" x2="740.0" y2="365.0"/><line x1="722.0" y1="380.0" x2="740.0" y2="395.0"/><circle cx="710.0" cy="380.0" r="8" fill="var(--surface)"/><polyline points="855.0,184.0 855.0,330.0" fill="none"/><line x1="867.0" y1="198.0" x2="843.0" y2="198.0"/><line x1="867.0" y1="208.0" x2="843.0" y2="208.0"/><line x1="855.0" y1="312.0" x2="870.0" y2="330.0"/><line x1="855.0" y1="312.0" x2="840.0" y2="330.0"/><circle cx="855.0" cy="300.0" r="8" fill="var(--surface)"/><polyline points="970.0,50.0 1020.0,50.0 1020.0,150.0 970.0,150.0" fill="none"/><line x1="984.0" y1="38.0" x2="984.0" y2="62.0"/><circle cx="1000.0" cy="50.0" r="8" fill="var(--surface)"/><line x1="988.0" y1="150.0" x2="970.0" y2="165.0"/><line x1="988.0" y1="150.0" x2="970.0" y2="135.0"/><circle cx="1000.0" cy="150.0" r="8" fill="var(--surface)"/><rect x="20" y="20" width="230" height="94" rx="8" fill="var(--surface)"/><line x1="20" y1="54" x2="250" y2="54"/><line x1="60" y1="54" x2="60" y2="114" stroke-width="1"/><rect x="380" y="20" width="230" height="226" rx="8" fill="var(--surface)"/><line x1="380" y1="54" x2="610" y2="54"/><line x1="420" y1="54" x2="420" y2="246" stroke-width="1"/><rect x="740" y="20" width="230" height="160" rx="8" fill="var(--surface)"/><line x1="740" y1="54" x2="970" y2="54"/><line x1="780" y1="54" x2="780" y2="180" stroke-width="1"/><rect x="20" y="330" width="230" height="116" rx="8" fill="var(--surface)"/><line x1="20" y1="364" x2="250" y2="364"/><line x1="60" y1="364" x2="60" y2="446" stroke-width="1"/><rect x="20" y="500" width="230" height="94" rx="8" fill="var(--surface)"/><line x1="20" y1="534" x2="250" y2="534"/><line x1="60" y1="534" x2="60" y2="594" stroke-width="1"/><rect x="380" y="330" width="230" height="314" rx="8" fill="var(--surface)"/><line x1="380" y1="364" x2="610" y2="364"/><line x1="420" y1="364" x2="420" y2="644" stroke-width="1"/><rect x="740" y="330" width="230" height="248" rx="8" fill="var(--surface)"/><line x1="740" y1="364" x2="970" y2="364"/><line x1="780" y1="364" x2="780" y2="578" stroke-width="1"/></g><g fill="var(--ink)"><text x="315" y="46" text-anchor="middle" fill="var(--muted)" font-size="15">ubica</text><text x="675" y="62" text-anchor="middle" fill="var(--muted)" font-size="15">crea</text><text x="510" y="294" text-anchor="start" fill="var(--muted)" font-size="15">posee</text><text x="315" y="362" text-anchor="middle" fill="var(--muted)" font-size="15">clasifica</text><text x="315" y="522" text-anchor="middle" fill="var(--muted)" font-size="15">se maneja en</text><text x="675" y="362" text-anchor="middle" fill="var(--muted)" font-size="15">registra</text><text x="868" y="262" text-anchor="start" fill="var(--muted)" font-size="15">clasifica</text><text x="1030" y="104" text-anchor="start" fill="var(--muted)" font-size="15">agrupa</text><text x="135.0" y="43" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">ciudad</text><text x="40.0" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="70" y="79" font-size="15" text-decoration="underline">id_ciudad</text><text x="70" y="101" font-size="15">nombre</text><text x="495.0" y="43" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">persona</text><text x="400.0" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="430" y="79" font-size="15" text-decoration="underline">id_persona</text><text x="400.0" y="101" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="430" y="101" font-size="15">id_ciudad</text><text x="430" y="123" font-size="15">nombres</text><text x="430" y="145" font-size="15">apellidos</text><text x="430" y="167" font-size="15">correo</text><text x="430" y="189" font-size="15">celular</text><text x="430" y="211" font-size="15">fecha_registro</text><text x="430" y="233" font-size="15">tope_gasto_hormiga</text><text x="855.0" y="43" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">categoria</text><text x="760.0" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="790" y="79" font-size="15" text-decoration="underline">id_categoria</text><text x="760.0" y="101" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="790" y="101" font-size="15">id_categoria_padre</text><text x="760.0" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="790" y="123" font-size="15">id_persona</text><text x="790" y="145" font-size="15">nombre</text><text x="790" y="167" font-size="15">naturaleza</text><text x="135.0" y="353" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">tipo_cuenta</text><text x="40.0" y="389" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="70" y="389" font-size="15" text-decoration="underline">id_tipo_cuenta</text><text x="70" y="411" font-size="15">nombre</text><text x="70" y="433" font-size="15">clase</text><text x="135.0" y="523" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">moneda</text><text x="40.0" y="559" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="70" y="559" font-size="15" text-decoration="underline">codigo_moneda</text><text x="70" y="581" font-size="15">nombre</text><text x="495.0" y="353" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">cuenta</text><text x="400.0" y="389" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="430" y="389" font-size="15" text-decoration="underline">id_cuenta</text><text x="400.0" y="411" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="430" y="411" font-size="15">id_persona</text><text x="400.0" y="433" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="430" y="433" font-size="15">id_tipo_cuenta</text><text x="400.0" y="455" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="430" y="455" font-size="15">codigo_moneda</text><text x="430" y="477" font-size="15">nombre</text><text x="430" y="499" font-size="15">ultimos_cuatro</text><text x="430" y="521" font-size="15">saldo_inicial</text><text x="430" y="543" font-size="15">fecha_saldo_inicial</text><text x="430" y="565" font-size="15">estado</text><text x="430" y="587" font-size="15">cupo</text><text x="430" y="609" font-size="15">dia_corte</text><text x="430" y="631" font-size="15">dia_pago</text><text x="855.0" y="353" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">movimiento</text><text x="760.0" y="389" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="790" y="389" font-size="15" text-decoration="underline">id_movimiento</text><text x="760.0" y="411" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="790" y="411" font-size="15">id_cuenta</text><text x="760.0" y="433" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="790" y="433" font-size="15">id_categoria</text><text x="790" y="455" font-size="15">fecha_ocurrencia</text><text x="790" y="477" font-size="15">fecha_registro</text><text x="790" y="499" font-size="15">valor</text><text x="790" y="521" font-size="15">descripcion</text><text x="790" y="543" font-size="15">numero_cuotas</text><text x="790" y="565" font-size="15">tasa_interes</text></g></svg></div><div class="legend"><span>PK: llave primaria (subrayada)</span><span>FK: llave foránea</span><span>Círculo: cero</span><span>Barra: uno</span><span>Pata de gallo: muchos</span></div>
+    <p>Los datos son los del caso: Sofía, Andrés Felipe y Marta Lucía, sus cuentas, las categorías del sistema y las propias, y los movimientos de septiembre a noviembre de 2026. Para seguir los ejemplos en su computador, ejecuten en este orden los scripts de Julián:</p>
+    <ul class="checks">
+      <li><a href="sql/01_creacion_tablas.sql" target="_blank" rel="noopener">01_creacion_tablas.sql</a>, que crea las tablas;</li>
+      <li><a href="sql/02_poblado.sql" target="_blank" rel="noopener">02_poblado.sql</a>, que las puebla con los datos del caso;</li>
+      <li><a href="sql/05_datos_adicionales.sql" target="_blank" rel="noopener">05_datos_adicionales.sql</a>, que agrega movimientos de octubre y noviembre.</li>
+    </ul>
+
+  </section>
+
+  <section class="slide" data-id="select" data-section="La sentencia SELECT">
+    <p class="eyebrow">La sentencia SELECT</p>
+    <h2>Las partes de una consulta</h2>
+    
+    <p>Una consulta se escribe con estas cláusulas, en este orden. Solo <code>SELECT</code> es obligatoria; las demás se agregan cuando la pregunta las necesita.</p>
+    <div class="table-wrap"><table class="reglas">
+      <thead><tr><th>Cláusula</th><th>Para qué sirve</th></tr></thead>
+      <tbody>
+        <tr><td><code>SELECT</code></td><td>Indica las columnas o los cálculos que aparecen en el resultado.</td></tr>
+        <tr><td><code>FROM</code></td><td>Indica la tabla de la que salen los datos.</td></tr>
+        <tr><td><code>JOIN ... ON</code></td><td>Agrega otras tablas y dice cómo se relacionan sus filas.</td></tr>
+        <tr><td><code>WHERE</code></td><td>Filtra las filas.</td></tr>
+        <tr><td><code>GROUP BY</code></td><td>Forma grupos de filas para resumirlos.</td></tr>
+        <tr><td><code>HAVING</code></td><td>Filtra los grupos.</td></tr>
+        <tr><td><code>ORDER BY</code></td><td>Ordena el resultado.</td></tr>
+        <tr><td><code>LIMIT</code></td><td>Limita la cantidad de filas del resultado.</td></tr>
+      </tbody>
+    </table></div>
+    <p>MySQL las procesa en un orden distinto del orden en que se escriben. Conocerlo ayuda a entender por qué algunas consultas funcionan y otras no:</p>
+    <ul class="flow">
+      <li><b>FROM y JOIN</b><small>Reúne las filas de las tablas.</small></li>
+      <li><b>WHERE</b><small>Deja las filas que cumplen la condición.</small></li>
+      <li><b>GROUP BY y HAVING</b><small>Agrupa y deja los grupos que cumplen la condición.</small></li>
+      <li><b>SELECT</b><small>Calcula las columnas del resultado.</small></li>
+      <li><b>ORDER BY y LIMIT</b><small>Ordena y recorta.</small></li>
+    </ul>
+
+  </section>
+
+  <section class="slide" data-id="repaso" data-section="La sentencia SELECT">
+    <p class="eyebrow">La sentencia SELECT</p>
+    <h2>Repaso: filtrar y ordenar</h2>
+    
+    <p>Empecemos con una consulta sobre una sola tabla: los cinco movimientos de octubre de mayor valor, desde 100.000 pesos.</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code1">Copiar</button><pre class="code" id="code1"><code><span class="kw">SELECT</span> fecha_ocurrencia, descripcion, valor
+<span class="kw">FROM</span> movimiento
+<span class="kw">WHERE</span> fecha_ocurrencia <span class="kw">BETWEEN</span> <span class="st">&#x27;2026-10-01&#x27;</span> <span class="kw">AND</span> <span class="st">&#x27;2026-10-31&#x27;</span>
+  <span class="kw">AND</span> valor &gt;= 100000
+<span class="kw">ORDER BY</span> valor <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> 5;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>fecha_ocurrencia</th><th>descripcion</th><th>valor</th></tr></thead><tbody><tr><td>2026-10-30</td><td>Salario de octubre</td><td>4800000.00</td></tr><tr><td>2026-10-20</td><td>Nevera</td><td>1800000.00</td></tr><tr><td>2026-10-05</td><td>Arriendo de octubre</td><td>1200000.00</td></tr><tr><td>2026-10-12</td><td>Hotel</td><td>900000.00</td></tr><tr><td>2026-10-12</td><td>Tiquetes aéreos</td><td>640000.00</td></tr></tbody></table></div>
+    <p>En el <code>WHERE</code> pueden combinar condiciones con <code>AND</code> y <code>OR</code>, y usar estos operadores:</p>
+    <div class="table-wrap"><table class="reglas">
+      <thead><tr><th>Operador</th><th>Ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td><code>=</code>, <code>&lt;&gt;</code>, <code>&gt;</code>, <code>&lt;=</code></td><td><code>valor &gt;= 100000</code></td></tr>
+        <tr><td><code>BETWEEN</code></td><td><code>fecha_ocurrencia BETWEEN '2026-10-01' AND '2026-10-31'</code></td></tr>
+        <tr><td><code>IN</code></td><td><code>codigo_moneda IN ('COP', 'USD')</code></td></tr>
+        <tr><td><code>LIKE</code></td><td><code>descripcion LIKE 'Arriendo%'</code>: el signo % reemplaza cualquier texto.</td></tr>
+        <tr><td><code>IS NULL</code>, <code>IS NOT NULL</code></td><td><code>celular IS NULL</code>: un valor vacío se pregunta con IS, porque NULL no es igual a nada, ni siquiera a otro NULL.</td></tr>
+      </tbody>
+    </table></div>
+
+  </section>
+
+  <section class="slide" data-id="por-que-join" data-section="Unir tablas">
+    <p class="eyebrow">Unir tablas</p>
+    <h2>Los datos están repartidos en varias tablas</h2>
+    
+    <p>Estos son los movimientos de la cuenta de nómina de Andrés Felipe, consultados solo en la tabla <em>movimiento</em>:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code2">Copiar</button><pre class="code" id="code2"><code><span class="kw">SELECT</span> fecha_ocurrencia, descripcion, valor, id_cuenta, id_categoria
+<span class="kw">FROM</span> movimiento
+<span class="kw">WHERE</span> id_cuenta = 6;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>fecha_ocurrencia</th><th>descripcion</th><th>valor</th><th>id_cuenta</th><th>id_categoria</th></tr></thead><tbody><tr><td>2026-10-10</td><td>Venta de mochilas</td><td>450000.00</td><td>6</td><td>13</td></tr><tr><td>2026-10-11</td><td>Almuerzo</td><td>42000.00</td><td>6</td><td>6</td></tr><tr><td>2026-11-02</td><td>Honorarios de octubre</td><td>2600000.00</td><td>6</td><td>2</td></tr><tr><td>2026-11-12</td><td>Venta de mochilas</td><td>380000.00</td><td>6</td><td>13</td></tr><tr><td>2026-11-14</td><td>Mercado</td><td>210000.00</td><td>6</td><td>5</td></tr><tr><td>2026-11-22</td><td>Recarga de transporte</td><td>64000.00</td><td>6</td><td>8</td></tr></tbody></table></div>
+    <p>La tabla guarda la categoría de cada movimiento como un número, la llave foránea <em>id_categoria</em>. El nombre de la categoría y su naturaleza están en la tabla <em>categoria</em>. Así quedó el modelo después de normalizar: cada dato se guarda una sola vez, en la tabla a la que pertenece.</p>
+    <p>Para ver en un mismo resultado el movimiento y el nombre de su categoría, la consulta tiene que unir las dos tablas. La unión empareja cada fila de <em>movimiento</em> con la fila de <em>categoria</em> cuya llave primaria es igual a la llave foránea del movimiento. Las relaciones del diagrama indican qué columnas se emparejan.</p>
+
+  </section>
+
+  <section class="slide" data-id="inner" data-section="Unir tablas">
+    <p class="eyebrow">Unir tablas</p>
+    <h2>INNER JOIN</h2>
+    
+    <div class="lado">
+      <div><svg class="venn" viewBox="0 0 230 150" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><clipPath id="va1"><circle cx="85" cy="70" r="52"/></clipPath><circle cx="145" cy="70" r="52" fill="#9cc3df" clip-path="url(#va1)"/><circle cx="85" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><circle cx="145" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><text x="62" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">cuenta</text><text x="168" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">tipo_cuenta</text></svg></div>
+      <div><p><code>INNER JOIN</code> devuelve las filas que tienen pareja en las dos tablas. La condición de la unión va después de <code>ON</code> y casi siempre iguala una llave foránea con la llave primaria a la que hace referencia.</p></div>
+    </div>
+    <p>Las cuentas de Sofía con el nombre y la clase de su tipo de cuenta:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code3">Copiar</button><pre class="code" id="code3"><code><span class="kw">SELECT</span> cu.nombre <span class="kw">AS</span> cuenta, tc.nombre <span class="kw">AS</span> tipo, tc.clase
+<span class="kw">FROM</span> cuenta <span class="kw">AS</span> cu
+<span class="kw">INNER JOIN</span> tipo_cuenta <span class="kw">AS</span> tc
+  <span class="kw">ON</span> cu.id_tipo_cuenta = tc.id_tipo_cuenta
+<span class="kw">WHERE</span> cu.id_persona = 1;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>cuenta</th><th>tipo</th><th>clase</th></tr></thead><tbody><tr><td>Ahorro para el viaje</td><td>ahorros</td><td>activo</td></tr><tr><td>Ahorros de la casa</td><td>ahorros</td><td>activo</td></tr><tr><td>Billetera</td><td>billetera digital</td><td>activo</td></tr><tr><td>Efectivo</td><td>efectivo</td><td>activo</td></tr><tr><td>Tarjeta del supermercado</td><td>tarjeta de crédito</td><td>pasivo</td></tr></tbody></table></div>
+    <p><code>AS cu</code> y <code>AS tc</code> son alias: nombres cortos para las tablas, que se usan para indicar de qué tabla es cada columna, como <code>cu.nombre</code> y <code>tc.nombre</code>. Las dos tablas tienen una columna <em>nombre</em>, así que el alias es necesario para distinguirlas. El alias de una columna, como <code>AS cuenta</code>, cambia el encabezado del resultado.</p>
+
+  </section>
+
+  <section class="slide" data-id="varias" data-section="Unir tablas">
+    <p class="eyebrow">Unir tablas</p>
+    <h2>Unir más de dos tablas</h2>
+    
+    <p>Cada <code>JOIN</code> agrega una tabla a la consulta. Para unir varias, sigan en el diagrama el camino de relaciones que lleva de una tabla a otra: de <em>persona</em> a <em>ciudad</em>, de <em>persona</em> a <em>cuenta</em> y de <em>cuenta</em> a <em>tipo_cuenta</em>.</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code4">Copiar</button><pre class="code" id="code4"><code><span class="kw">SELECT</span> p.nombres, ci.nombre <span class="kw">AS</span> ciudad, cu.nombre <span class="kw">AS</span> cuenta,
+       tc.nombre <span class="kw">AS</span> tipo, cu.codigo_moneda <span class="kw">AS</span> moneda
+<span class="kw">FROM</span> persona <span class="kw">AS</span> p
+<span class="kw">INNER JOIN</span> ciudad <span class="kw">AS</span> ci <span class="kw">ON</span> p.id_ciudad = ci.id_ciudad
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">INNER JOIN</span> tipo_cuenta <span class="kw">AS</span> tc <span class="kw">ON</span> cu.id_tipo_cuenta = tc.id_tipo_cuenta
+<span class="kw">ORDER BY</span> p.id_persona;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>nombres</th><th>ciudad</th><th>cuenta</th><th>tipo</th><th>moneda</th></tr></thead><tbody><tr><td>Sofía</td><td>Bogotá</td><td>Ahorro para el viaje</td><td>ahorros</td><td>COP</td></tr><tr><td>Sofía</td><td>Bogotá</td><td>Ahorros de la casa</td><td>ahorros</td><td>COP</td></tr><tr><td>Sofía</td><td>Bogotá</td><td>Billetera</td><td>billetera digital</td><td>COP</td></tr><tr><td>Sofía</td><td>Bogotá</td><td>Efectivo</td><td>efectivo</td><td>COP</td></tr><tr><td>Sofía</td><td>Bogotá</td><td>Tarjeta del supermercado</td><td>tarjeta de crédito</td><td>COP</td></tr><tr><td>Andrés Felipe</td><td>Medellín</td><td>Ahorros en dólares</td><td>ahorros</td><td>USD</td></tr><tr><td>Andrés Felipe</td><td>Medellín</td><td>Cuenta de nómina</td><td>ahorros</td><td>COP</td></tr><tr><td>Marta Lucía</td><td>Cali</td><td>Efectivo</td><td>efectivo</td><td>COP</td></tr></tbody></table></div>
+    <p>Sofía aparece cinco veces porque tiene cinco cuentas: en una relación de uno a muchos, la fila del lado uno se repite una vez por cada fila relacionada del lado muchos.</p>
+
+  </section>
+
+  <section class="slide" data-id="tipos-join" data-section="Lo que falta">
+    <p class="eyebrow">Lo que falta</p>
+    <h2>Los tipos de JOIN</h2>
+    
+    <p>En los diagramas, el círculo de la izquierda representa la primera tabla de la consulta y el de la derecha, la segunda. La zona coloreada es la que aparece en el resultado.</p>
+    <div class="venns">
+      <div class="panel"><svg class="venn" viewBox="0 0 230 150" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><clipPath id="va2"><circle cx="85" cy="70" r="52"/></clipPath><circle cx="145" cy="70" r="52" fill="#9cc3df" clip-path="url(#va2)"/><circle cx="85" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><circle cx="145" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><text x="62" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">A</text><text x="168" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">B</text></svg><b>INNER JOIN</b><small>Las filas con pareja en las dos tablas.</small></div>
+      <div class="panel"><svg class="venn" viewBox="0 0 230 150" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle cx="85" cy="70" r="52" fill="#9cc3df"/><circle cx="85" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><circle cx="145" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><text x="62" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">A</text><text x="168" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">B</text></svg><b>LEFT JOIN</b><small>Todas las filas de A, con o sin pareja en B.</small></div>
+      <div class="panel"><svg class="venn" viewBox="0 0 230 150" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle cx="145" cy="70" r="52" fill="#9cc3df"/><circle cx="85" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><circle cx="145" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><text x="62" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">A</text><text x="168" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">B</text></svg><b>RIGHT JOIN</b><small>Todas las filas de B, con o sin pareja en A.</small></div>
+      <div class="panel"><svg class="venn" viewBox="0 0 230 150" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle cx="85" cy="70" r="52" fill="#9cc3df"/><circle cx="145" cy="70" r="52" fill="#9cc3df"/><circle cx="85" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><circle cx="145" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><text x="62" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">A</text><text x="168" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">B</text></svg><b>FULL OUTER JOIN</b><small>Todas las filas de A y de B.</small></div>
+    </div>
+    <p>Cuando una fila no tiene pareja, las columnas de la otra tabla aparecen con <code>NULL</code>. LEFT, RIGHT y FULL se llaman uniones externas, <em>outer joins</em>, y sirven para responder preguntas sobre lo que falta: cuentas sin movimientos, ciudades sin personas, categorías que nadie ha usado.</p>
+
+  </section>
+
+  <section class="slide" data-id="left" data-section="Lo que falta">
+    <p class="eyebrow">Lo que falta</p>
+    <h2>LEFT JOIN</h2>
+    
+    <div class="lado">
+      <div><svg class="venn" viewBox="0 0 230 150" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle cx="85" cy="70" r="52" fill="#9cc3df"/><circle cx="85" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><circle cx="145" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><text x="62" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">tipo_cuenta</text><text x="168" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">cuenta</text></svg></div>
+      <div><p><code>LEFT JOIN</code> conserva todas las filas de la tabla de la izquierda, la que va en el <code>FROM</code>. Si una fila no tiene pareja en la tabla de la derecha, aparece con <code>NULL</code> en las columnas de esa tabla.</p></div>
+    </div>
+    <p>Todos los tipos de cuenta, con las cuentas de cada tipo:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code5">Copiar</button><pre class="code" id="code5"><code><span class="kw">SELECT</span> tc.nombre <span class="kw">AS</span> tipo, tc.clase, cu.nombre <span class="kw">AS</span> cuenta
+<span class="kw">FROM</span> tipo_cuenta <span class="kw">AS</span> tc
+<span class="kw">LEFT JOIN</span> cuenta <span class="kw">AS</span> cu
+  <span class="kw">ON</span> cu.id_tipo_cuenta = tc.id_tipo_cuenta
+<span class="kw">ORDER BY</span> tc.id_tipo_cuenta;</code></pre></div><div class="res-scroll"><div class="table-wrap"><table class="datos resultado"><thead><tr><th>tipo</th><th>clase</th><th>cuenta</th></tr></thead><tbody><tr><td>ahorros</td><td>activo</td><td>Ahorros de la casa</td></tr><tr><td>ahorros</td><td>activo</td><td>Ahorro para el viaje</td></tr><tr><td>ahorros</td><td>activo</td><td>Cuenta de nómina</td></tr><tr><td>ahorros</td><td>activo</td><td>Ahorros en dólares</td></tr><tr><td>corriente</td><td>activo</td><td>NULL</td></tr><tr><td>billetera digital</td><td>activo</td><td>Billetera</td></tr><tr><td>inversión</td><td>activo</td><td>NULL</td></tr><tr><td>efectivo</td><td>activo</td><td>Efectivo</td></tr><tr><td>efectivo</td><td>activo</td><td>Efectivo</td></tr><tr><td>tarjeta de crédito</td><td>pasivo</td><td>Tarjeta del supermercado</td></tr><tr><td>crédito</td><td>pasivo</td><td>NULL</td></tr></tbody></table></div></div>
+    <p>Los tipos corriente, inversión y crédito aparecen aunque nadie tenga cuentas de esos tipos. Con <code>INNER JOIN</code> esas tres filas no estarían en el resultado.</p>
+
+  </section>
+
+  <section class="slide" data-id="left-null" data-section="Lo que falta">
+    <p class="eyebrow">Lo que falta</p>
+    <h2>Las filas sin pareja</h2>
+    
+    <div class="lado">
+      <div><svg class="venn" viewBox="0 0 230 150" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><mask id="vm7"><rect width="230" height="150" fill="#fff"/><circle cx="145" cy="70" r="52" fill="#000"/></mask><circle cx="85" cy="70" r="52" fill="#9cc3df" mask="url(#vm7)"/><circle cx="85" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><circle cx="145" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><text x="62" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">tipo_cuenta</text><text x="168" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">cuenta</text></svg></div>
+      <div><p>Para quedarse solo con las filas que no tienen pareja, se agrega al <code>LEFT JOIN</code> una condición que pregunta si la llave primaria de la tabla de la derecha quedó en <code>NULL</code>.</p></div>
+    </div>
+    <p>Los tipos de cuenta que todavía no tienen cuentas:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code6">Copiar</button><pre class="code" id="code6"><code><span class="kw">SELECT</span> tc.nombre <span class="kw">AS</span> tipo_sin_cuentas
+<span class="kw">FROM</span> tipo_cuenta <span class="kw">AS</span> tc
+<span class="kw">LEFT JOIN</span> cuenta <span class="kw">AS</span> cu
+  <span class="kw">ON</span> cu.id_tipo_cuenta = tc.id_tipo_cuenta
+<span class="kw">WHERE</span> cu.id_cuenta <span class="kw">IS</span> <span class="kw">NULL</span>;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>tipo_sin_cuentas</th></tr></thead><tbody><tr><td>corriente</td></tr><tr><td>crédito</td></tr><tr><td>inversión</td></tr></tbody></table></div>
+    <p>Se pregunta por la llave primaria porque nunca es NULL en una fila que existe: si es NULL en el resultado, la fila no tuvo pareja.</p>
+
+  </section>
+
+  <section class="slide" data-id="right" data-section="Lo que falta">
+    <p class="eyebrow">Lo que falta</p>
+    <h2>RIGHT JOIN</h2>
+    
+    <div class="lado">
+      <div><svg class="venn" viewBox="0 0 230 150" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle cx="145" cy="70" r="52" fill="#9cc3df"/><circle cx="85" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><circle cx="145" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><text x="62" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">cuenta</text><text x="168" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">tipo_cuenta</text></svg></div>
+      <div><p><code>RIGHT JOIN</code> conserva todas las filas de la tabla de la derecha, la que va después de <code>JOIN</code>.</p></div>
+    </div>
+    <p>La misma consulta de los tipos de cuenta, escrita con las tablas en el orden contrario:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code7">Copiar</button><pre class="code" id="code7"><code><span class="kw">SELECT</span> tc.nombre <span class="kw">AS</span> tipo, tc.clase, cu.nombre <span class="kw">AS</span> cuenta
+<span class="kw">FROM</span> cuenta <span class="kw">AS</span> cu
+<span class="kw">RIGHT JOIN</span> tipo_cuenta <span class="kw">AS</span> tc
+  <span class="kw">ON</span> cu.id_tipo_cuenta = tc.id_tipo_cuenta
+<span class="kw">ORDER BY</span> tc.id_tipo_cuenta;</code></pre></div><div class="res-scroll"><div class="table-wrap"><table class="datos resultado"><thead><tr><th>tipo</th><th>clase</th><th>cuenta</th></tr></thead><tbody><tr><td>ahorros</td><td>activo</td><td>Ahorros de la casa</td></tr><tr><td>ahorros</td><td>activo</td><td>Ahorro para el viaje</td></tr><tr><td>ahorros</td><td>activo</td><td>Cuenta de nómina</td></tr><tr><td>ahorros</td><td>activo</td><td>Ahorros en dólares</td></tr><tr><td>corriente</td><td>activo</td><td>NULL</td></tr><tr><td>billetera digital</td><td>activo</td><td>Billetera</td></tr><tr><td>inversión</td><td>activo</td><td>NULL</td></tr><tr><td>efectivo</td><td>activo</td><td>Efectivo</td></tr><tr><td>efectivo</td><td>activo</td><td>Efectivo</td></tr><tr><td>tarjeta de crédito</td><td>pasivo</td><td>Tarjeta del supermercado</td></tr><tr><td>crédito</td><td>pasivo</td><td>NULL</td></tr></tbody></table></div></div>
+    <p>El resultado es igual al del <code>LEFT JOIN</code>. Cualquier <code>RIGHT JOIN</code> se puede escribir como <code>LEFT JOIN</code> cambiando el orden de las tablas; por eso muchos equipos de desarrollo usan solo LEFT JOIN, y leen la consulta empezando por la tabla que debe aparecer completa.</p>
+
+  </section>
+
+  <section class="slide" data-id="full" data-section="Lo que falta">
+    <p class="eyebrow">Lo que falta</p>
+    <h2>FULL OUTER JOIN</h2>
+    
+    <div class="lado">
+      <div><svg class="venn" viewBox="0 0 230 150" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><circle cx="85" cy="70" r="52" fill="#9cc3df"/><circle cx="145" cy="70" r="52" fill="#9cc3df"/><circle cx="85" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><circle cx="145" cy="70" r="52" fill="none" stroke="#236fa1" stroke-width="2"/><text x="62" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">persona</text><text x="168" y="140" text-anchor="middle" font-family="Source Sans 3, Arial, sans-serif" font-size="14" fill="#24303d">categoria</text></svg></div>
+      <div><p><code>FULL OUTER JOIN</code> conserva las filas de las dos tablas. MySQL no tiene esta unión, así que se obtiene uniendo con <code>UNION</code> el resultado de un <code>LEFT JOIN</code> y el de un <code>RIGHT JOIN</code>.</p></div>
+    </div>
+    <p>Las personas con sus categorías propias, incluidas las personas sin categorías propias y las categorías del sistema, que no son de ninguna persona:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code8">Copiar</button><pre class="code" id="code8"><code><span class="kw">SELECT</span> p.nombres <span class="kw">AS</span> persona, c.nombre <span class="kw">AS</span> categoria_propia
+<span class="kw">FROM</span> persona <span class="kw">AS</span> p
+<span class="kw">LEFT JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> c.id_persona = p.id_persona
+<span class="kw">UNION</span>
+<span class="kw">SELECT</span> p.nombres, c.nombre
+<span class="kw">FROM</span> persona <span class="kw">AS</span> p
+<span class="kw">RIGHT JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> c.id_persona = p.id_persona;</code></pre></div><div class="res-scroll"><div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>categoria_propia</th></tr></thead><tbody><tr><td>Sofía</td><td>Mascotas</td></tr><tr><td>Andrés Felipe</td><td>Venta de artesanías</td></tr><tr><td>Marta Lucía</td><td>NULL</td></tr><tr><td>NULL</td><td>Salario</td></tr><tr><td>NULL</td><td>Honorarios</td></tr><tr><td>NULL</td><td>Vivienda</td></tr><tr><td>NULL</td><td>Alimentación</td></tr><tr><td>NULL</td><td>Mercado</td></tr><tr><td>NULL</td><td>Restaurantes</td></tr><tr><td>NULL</td><td>Cafetería</td></tr><tr><td>NULL</td><td>Transporte</td></tr><tr><td>NULL</td><td>Servicios públicos</td></tr><tr><td>NULL</td><td>Entretenimiento</td></tr><tr><td>NULL</td><td>Hogar</td></tr></tbody></table></div></div>
+    <p>Marta Lucía aparece con NULL porque no ha creado categorías, y las categorías del sistema aparecen con NULL en la persona. <code>UNION</code> elimina las filas repetidas, como las de Sofía y Andrés Felipe, que salen en las dos consultas. <code>UNION ALL</code> las conservaría.</p>
+
+  </section>
+
+  <section class="slide" data-id="self" data-section="Unir tablas">
+    <p class="eyebrow">Unir tablas</p>
+    <h2>Una tabla unida consigo misma</h2>
+    
+    <p>La tabla <em>categoria</em> tiene una llave foránea hacia ella misma: <em>id_categoria_padre</em> indica la categoría principal de cada subcategoría. Para ver cada categoría con el nombre de su categoría principal, la tabla se usa dos veces en la consulta, con un alias distinto en cada uso:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code9">Copiar</button><pre class="code" id="code9"><code><span class="kw">SELECT</span> hija.nombre <span class="kw">AS</span> categoria,
+       padre.nombre <span class="kw">AS</span> categoria_principal
+<span class="kw">FROM</span> categoria <span class="kw">AS</span> hija
+<span class="kw">LEFT JOIN</span> categoria <span class="kw">AS</span> padre
+  <span class="kw">ON</span> hija.id_categoria_padre = padre.id_categoria
+<span class="kw">WHERE</span> hija.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+  <span class="kw">AND</span> hija.id_persona <span class="kw">IS</span> <span class="kw">NULL</span>;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>categoria</th><th>categoria_principal</th></tr></thead><tbody><tr><td>Vivienda</td><td>NULL</td></tr><tr><td>Alimentación</td><td>NULL</td></tr><tr><td>Mercado</td><td>Alimentación</td></tr><tr><td>Restaurantes</td><td>Alimentación</td></tr><tr><td>Cafetería</td><td>Alimentación</td></tr><tr><td>Transporte</td><td>NULL</td></tr><tr><td>Servicios públicos</td><td>Vivienda</td></tr><tr><td>Entretenimiento</td><td>NULL</td></tr><tr><td>Hogar</td><td>NULL</td></tr></tbody></table></div>
+    <p>El alias <code>hija</code> representa la categoría y el alias <code>padre</code>, su categoría principal. La unión es un <code>LEFT JOIN</code> para que las categorías principales, que no tienen padre, también aparezcan.</p>
+
+  </section>
+
+  <section class="slide" data-id="agregacion" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>Las funciones de agregación</h2>
+    
+    <p>Las funciones de agregación reciben muchas filas y devuelven un solo valor:</p>
+    <div class="table-wrap"><table class="reglas">
+      <thead><tr><th>Función</th><th>Qué devuelve</th></tr></thead>
+      <tbody>
+        <tr><td><code>COUNT</code></td><td>La cantidad de filas.</td></tr>
+        <tr><td><code>SUM</code></td><td>La suma de los valores.</td></tr>
+        <tr><td><code>AVG</code></td><td>El promedio de los valores.</td></tr>
+        <tr><td><code>MIN</code></td><td>El valor más bajo.</td></tr>
+        <tr><td><code>MAX</code></td><td>El valor más alto.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Los gastos de Sofía, resumidos en una fila:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code10">Copiar</button><pre class="code" id="code10"><code><span class="kw">SELECT</span> <span class="kw">COUNT</span>(*)   <span class="kw">AS</span> cantidad,
+       <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total,
+       <span class="kw">AVG</span>(m.valor) <span class="kw">AS</span> promedio,
+       <span class="kw">MIN</span>(m.valor) <span class="kw">AS</span> minimo,
+       <span class="kw">MAX</span>(m.valor) <span class="kw">AS</span> maximo
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+  <span class="kw">AND</span> cu.id_persona = 1;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>cantidad</th><th>total</th><th>promedio</th><th>minimo</th><th>maximo</th></tr></thead><tbody><tr><td>17</td><td>6817500.00</td><td>401029.411765</td><td>3500.00</td><td>1800000.00</td></tr></tbody></table></div>
+    <p>Para presentar el promedio sin decimales pueden usar <code>ROUND(AVG(m.valor), 0)</code>. MIN y MAX también sirven con fechas y textos: <code>MIN(fecha_ocurrencia)</code> devuelve la fecha del primer movimiento.</p>
+
+  </section>
+
+  <section class="slide" data-id="count" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>Las formas de COUNT</h2>
+    
+    <p><code>COUNT</code> tiene tres formas, y cada una cuenta algo distinto:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code11">Copiar</button><pre class="code" id="code11"><code><span class="kw">SELECT</span> <span class="kw">COUNT</span>(*) <span class="kw">AS</span> personas,
+       <span class="kw">COUNT</span>(celular) <span class="kw">AS</span> con_celular,
+       <span class="kw">COUNT</span>(tope_gasto_hormiga) <span class="kw">AS</span> con_tope,
+       <span class="kw">COUNT</span>(<span class="kw">DISTINCT</span> id_ciudad) <span class="kw">AS</span> ciudades
+<span class="kw">FROM</span> persona;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>personas</th><th>con_celular</th><th>con_tope</th><th>ciudades</th></tr></thead><tbody><tr><td>3</td><td>2</td><td>2</td><td>3</td></tr></tbody></table></div>
+    <ul class="checks">
+      <li><code>COUNT(*)</code> cuenta las filas;</li>
+      <li><code>COUNT(columna)</code> cuenta los valores que no son NULL en esa columna: Marta Lucía no registró celular y Andrés Felipe no definió tope de gasto hormiga;</li>
+      <li><code>COUNT(DISTINCT columna)</code> cuenta los valores diferentes: las tres personas viven en tres ciudades distintas.</li>
+    </ul>
+    <p>SUM, AVG, MIN y MAX también ignoran los valores NULL.</p>
+
+  </section>
+
+  <section class="slide" data-id="group" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>GROUP BY</h2>
+    
+    <p><code>GROUP BY</code> forma un grupo por cada valor distinto de las columnas indicadas, y las funciones de agregación se calculan dentro de cada grupo. La cantidad de cuentas en pesos de cada persona y la suma de sus saldos iniciales:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code12">Copiar</button><pre class="code" id="code12"><code><span class="kw">SELECT</span> p.nombres,
+       <span class="kw">COUNT</span>(*) <span class="kw">AS</span> cuentas,
+       <span class="kw">SUM</span>(cu.saldo_inicial) <span class="kw">AS</span> saldo_inicial_total
+<span class="kw">FROM</span> persona <span class="kw">AS</span> p
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">WHERE</span> cu.codigo_moneda = <span class="st">&#x27;COP&#x27;</span>
+<span class="kw">GROUP BY</span> p.id_persona, p.nombres;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>nombres</th><th>cuentas</th><th>saldo_inicial_total</th></tr></thead><tbody><tr><td>Sofía</td><td>5</td><td>2730000.00</td></tr><tr><td>Andrés Felipe</td><td>1</td><td>1200000.00</td></tr><tr><td>Marta Lucía</td><td>1</td><td>60000.00</td></tr></tbody></table></div>
+    <p>Cada columna del <code>SELECT</code> debe estar en el <code>GROUP BY</code> o dentro de una función de agregación. Si se pide una columna que tiene varios valores dentro del grupo, como el nombre de cada cuenta, MySQL no sabe cuál mostrar y rechaza la consulta:</p>
+    <div class="code-wrap"><pre class="code" id="code13"><code><span class="kw">SELECT</span> p.nombres, cu.nombre, <span class="kw">COUNT</span>(*) <span class="kw">AS</span> cuentas
+<span class="kw">FROM</span> persona <span class="kw">AS</span> p
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">GROUP BY</span> p.id_persona, p.nombres;</code></pre></div>
+    <div class="sqlerror"><strong>Respuesta de MySQL:</strong> ERROR 1055 (42000): Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column &#x27;mi_plata_en_orden.cu.nombre&#x27; which is not functionally dependent on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by</div>
+    <p>Agrupar por <code>p.id_persona</code> y no solo por <code>p.nombres</code> evita mezclar en un mismo grupo a dos personas que se llamen igual.</p>
+
+  </section>
+
+  <section class="slide" data-id="group-join" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>Agrupar después de unir</h2>
+    
+    <p>Lo más frecuente es unir tablas, filtrar y después agrupar. Los gastos de Sofía por cuenta, de la cuenta con más gasto a la de menos:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code14">Copiar</button><pre class="code" id="code14"><code><span class="kw">SELECT</span> cu.nombre <span class="kw">AS</span> cuenta,
+       <span class="kw">COUNT</span>(*) <span class="kw">AS</span> movimientos,
+       <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+  <span class="kw">AND</span> cu.id_persona = 1
+<span class="kw">GROUP BY</span> cu.id_cuenta, cu.nombre
+<span class="kw">ORDER BY</span> total <span class="kw">DESC</span>;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>cuenta</th><th>movimientos</th><th>total</th></tr></thead><tbody><tr><td>Tarjeta del supermercado</td><td>4</td><td>3460000.00</td></tr><tr><td>Ahorros de la casa</td><td>7</td><td>3208000.00</td></tr><tr><td>Billetera</td><td>1</td><td>85000.00</td></tr><tr><td>Efectivo</td><td>5</td><td>64500.00</td></tr></tbody></table></div>
+    <p>El orden en que MySQL procesa la consulta explica el resultado: primero une las tres tablas, después el <code>WHERE</code> deja solo los gastos de Sofía, luego el <code>GROUP BY</code> forma un grupo por cuenta, y al final <code>ORDER BY</code> ordena por el total. El alias <code>total</code> se puede usar en el ORDER BY porque esa cláusula se procesa después del SELECT.</p>
+
+  </section>
+
+  <section class="slide" data-id="having" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>HAVING</h2>
+    
+    <p><code>HAVING</code> filtra los grupos después de calcular las funciones de agregación. Las cuentas con más de tres movimientos:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code15">Copiar</button><pre class="code" id="code15"><code><span class="kw">SELECT</span> cu.nombre <span class="kw">AS</span> cuenta, <span class="kw">COUNT</span>(*) <span class="kw">AS</span> movimientos
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">GROUP BY</span> cu.id_cuenta, cu.nombre
+<span class="kw">HAVING</span> <span class="kw">COUNT</span>(*) &gt; 3
+<span class="kw">ORDER BY</span> movimientos <span class="kw">DESC</span>;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>cuenta</th><th>movimientos</th></tr></thead><tbody><tr><td>Ahorros de la casa</td><td>9</td></tr><tr><td>Cuenta de nómina</td><td>6</td></tr><tr><td>Efectivo</td><td>5</td></tr><tr><td>Tarjeta del supermercado</td><td>4</td></tr></tbody></table></div>
+    <div class="table-wrap"><table class="reglas">
+      <thead><tr><th></th><th>WHERE</th><th>HAVING</th></tr></thead>
+      <tbody>
+        <tr><td>Qué filtra</td><td>Filas</td><td>Grupos</td></tr>
+        <tr><td>Cuándo se aplica</td><td>Antes de agrupar</td><td>Después de agrupar</td></tr>
+        <tr><td>Puede usar funciones de agregación</td><td>No</td><td>Sí</td></tr>
+        <tr><td>Ejemplo</td><td><code>WHERE c.naturaleza = 'gasto'</code></td><td><code>HAVING COUNT(*) &gt; 3</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>Una condición sobre los datos de cada fila va en el WHERE, aunque la consulta tenga GROUP BY: así MySQL agrupa menos filas.</p>
+
+  </section>
+
+  <section class="slide" data-id="left-count" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>Contar también los ceros</h2>
+    
+    <p>Para que un grupo sin filas relacionadas aparezca con cero, se combinan <code>LEFT JOIN</code> y <code>COUNT</code> de una columna de la tabla de la derecha. La cantidad de cuentas de cada tipo:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code16">Copiar</button><pre class="code" id="code16"><code><span class="kw">SELECT</span> tc.nombre <span class="kw">AS</span> tipo,
+       <span class="kw">COUNT</span>(*) <span class="kw">AS</span> con_asterisco,
+       <span class="kw">COUNT</span>(cu.id_cuenta) <span class="kw">AS</span> cuentas
+<span class="kw">FROM</span> tipo_cuenta <span class="kw">AS</span> tc
+<span class="kw">LEFT JOIN</span> cuenta <span class="kw">AS</span> cu
+  <span class="kw">ON</span> cu.id_tipo_cuenta = tc.id_tipo_cuenta
+<span class="kw">GROUP BY</span> tc.id_tipo_cuenta, tc.nombre
+<span class="kw">ORDER BY</span> tc.id_tipo_cuenta;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>tipo</th><th>con_asterisco</th><th>cuentas</th></tr></thead><tbody><tr><td>ahorros</td><td>4</td><td>4</td></tr><tr><td>corriente</td><td>1</td><td>0</td></tr><tr><td>billetera digital</td><td>1</td><td>1</td></tr><tr><td>inversión</td><td>1</td><td>0</td></tr><tr><td>efectivo</td><td>2</td><td>2</td></tr><tr><td>tarjeta de crédito</td><td>1</td><td>1</td></tr><tr><td>crédito</td><td>1</td><td>0</td></tr></tbody></table></div>
+    <p>La columna <em>con_asterisco</em> muestra uno en los tipos sin cuentas, porque el LEFT JOIN deja una fila con NULL y <code>COUNT(*)</code> la cuenta. <code>COUNT(cu.id_cuenta)</code> ignora el NULL y da el valor correcto, cero.</p>
+
+  </section>
+
+  <section class="slide" data-id="fechas" data-section="Por mes">
+    <p class="eyebrow">Por mes</p>
+    <h2>Las funciones de fecha</h2>
+    
+    <p>MySQL tiene funciones para extraer partes de una fecha y para calcular con fechas:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code17">Copiar</button><pre class="code" id="code17"><code><span class="kw">SELECT</span> <span class="kw">YEAR</span>(<span class="st">&#x27;2026-10-20&#x27;</span>)  <span class="kw">AS</span> anio,
+       <span class="kw">MONTH</span>(<span class="st">&#x27;2026-10-20&#x27;</span>) <span class="kw">AS</span> mes,
+       <span class="ty">DAY</span>(<span class="st">&#x27;2026-10-20&#x27;</span>)   <span class="kw">AS</span> dia,
+       <span class="kw">DATE_FORMAT</span>(<span class="st">&#x27;2026-10-20&#x27;</span>, <span class="st">&#x27;%Y-%m&#x27;</span>) <span class="kw">AS</span> anio_mes,
+       <span class="kw">DATEDIFF</span>(<span class="st">&#x27;2026-11-10&#x27;</span>, <span class="st">&#x27;2026-10-20&#x27;</span>) <span class="kw">AS</span> dias_entre,
+       <span class="kw">DATE_ADD</span>(<span class="st">&#x27;2026-10-20&#x27;</span>, <span class="kw">INTERVAL</span> 1 <span class="kw">MONTH</span>) <span class="kw">AS</span> un_mes_despues;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>anio</th><th>mes</th><th>dia</th><th>anio_mes</th><th>dias_entre</th><th>un_mes_despues</th></tr></thead><tbody><tr><td>2026</td><td>10</td><td>20</td><td>2026-10</td><td>21</td><td>2026-11-20</td></tr></tbody></table></div>
+    <div class="table-wrap"><table class="reglas">
+      <thead><tr><th>Función</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td><code>YEAR</code>, <code>MONTH</code>, <code>DAY</code></td><td>Extraen el año, el mes y el día.</td></tr>
+        <tr><td><code>DATE_FORMAT(fecha, '%Y-%m')</code></td><td>Escribe la fecha con un formato: %Y es el año, %m el mes y %d el día.</td></tr>
+        <tr><td><code>DATEDIFF(fecha1, fecha2)</code></td><td>Calcula los días que hay de fecha2 a fecha1.</td></tr>
+        <tr><td><code>DATE_ADD(fecha, INTERVAL n MONTH)</code></td><td>Suma días, meses o años a una fecha.</td></tr>
+        <tr><td><code>CURDATE()</code></td><td>Devuelve la fecha de hoy.</td></tr>
+      </tbody>
+    </table></div>
+
+  </section>
+
+  <section class="slide" data-id="por-mes" data-section="Por mes">
+    <p class="eyebrow">Por mes</p>
+    <h2>Agrupar por mes</h2>
+    
+    <p>Para resumir por mes, se agrupa por una expresión que deje el año y el mes de cada fecha. Los ingresos de cada mes:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code18">Copiar</button><pre class="code" id="code18"><code><span class="kw">SELECT</span> <span class="kw">DATE_FORMAT</span>(m.fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>) <span class="kw">AS</span> mes,
+       <span class="kw">COUNT</span>(*) <span class="kw">AS</span> ingresos,
+       <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;ingreso&#x27;</span>
+<span class="kw">GROUP BY</span> <span class="kw">DATE_FORMAT</span>(m.fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>)
+<span class="kw">ORDER BY</span> mes;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>mes</th><th>ingresos</th><th>total</th></tr></thead><tbody><tr><td>2026-09</td><td>1</td><td>4800000.00</td></tr><tr><td>2026-10</td><td>2</td><td>5250000.00</td></tr><tr><td>2026-11</td><td>2</td><td>2980000.00</td></tr></tbody></table></div>
+    <p>Con <code>DATE_FORMAT(..., '%Y-%m')</code> el año y el mes quedan en una sola columna, así que octubre de 2026 y octubre de 2027 forman grupos distintos, y el orden alfabético coincide con el orden cronológico. Si agruparan solo por <code>MONTH</code>, se juntarían los meses de años diferentes.</p>
+
+  </section>
+
+  <section class="slide" data-id="sub-escalar" data-section="Comparar">
+    <p class="eyebrow">Comparar</p>
+    <h2>Subconsultas en el WHERE</h2>
+    
+    <p>Una subconsulta es una consulta escrita dentro de otra, entre paréntesis. MySQL ejecuta primero la subconsulta y usa su resultado en la consulta principal. El movimiento de mayor valor:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code19">Copiar</button><pre class="code" id="code19"><code><span class="kw">SELECT</span> fecha_ocurrencia, descripcion, valor
+<span class="kw">FROM</span> movimiento
+<span class="kw">WHERE</span> valor = (<span class="kw">SELECT</span> <span class="kw">MAX</span>(valor) <span class="kw">FROM</span> movimiento);</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>fecha_ocurrencia</th><th>descripcion</th><th>valor</th></tr></thead><tbody><tr><td>2026-09-30</td><td>Salario de septiembre</td><td>4800000.00</td></tr><tr><td>2026-10-30</td><td>Salario de octubre</td><td>4800000.00</td></tr></tbody></table></div>
+    <p>La subconsulta <code>SELECT MAX(valor) FROM movimiento</code> devuelve un solo valor, 4.800.000, y la consulta principal lo usa como si estuviera escrito en el WHERE. Escribir <code>WHERE valor = MAX(valor)</code> produce un error, porque el WHERE se procesa antes de calcular las funciones de agregación.</p>
+
+  </section>
+
+  <section class="slide" data-id="sub-in" data-section="Comparar">
+    <p class="eyebrow">Comparar</p>
+    <h2>Subconsultas con IN</h2>
+    
+    <p>Cuando la subconsulta devuelve una lista de valores, se compara con <code>IN</code>. Las cuentas de las personas que definieron un tope de gasto hormiga:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code20">Copiar</button><pre class="code" id="code20"><code><span class="kw">SELECT</span> nombre <span class="kw">AS</span> cuenta, id_persona
+<span class="kw">FROM</span> cuenta
+<span class="kw">WHERE</span> id_persona <span class="kw">IN</span> (<span class="kw">SELECT</span> id_persona
+                     <span class="kw">FROM</span> persona
+                     <span class="kw">WHERE</span> tope_gasto_hormiga <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span>);</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>cuenta</th><th>id_persona</th></tr></thead><tbody><tr><td>Ahorro para el viaje</td><td>1</td></tr><tr><td>Ahorros de la casa</td><td>1</td></tr><tr><td>Billetera</td><td>1</td></tr><tr><td>Efectivo</td><td>1</td></tr><tr><td>Tarjeta del supermercado</td><td>1</td></tr><tr><td>Efectivo</td><td>3</td></tr></tbody></table></div>
+    <p><code>NOT IN</code> devuelve las filas cuyo valor no está en la lista. Conviene usarlo cuando la columna de la subconsulta es NOT NULL: si la lista tiene un NULL, NOT IN no devuelve ninguna fila, porque MySQL no puede asegurar que el valor sea distinto de un valor desconocido.</p>
+
+  </section>
+
+  <section class="slide" data-id="sub-from" data-section="Comparar">
+    <p class="eyebrow">Comparar</p>
+    <h2>Subconsultas en el FROM</h2>
+    
+    <p>Una subconsulta en el <code>FROM</code> funciona como una tabla temporal, llamada tabla derivada, sobre la que se puede volver a consultar. Sirve para resumir en dos pasos. Primero, la cantidad de movimientos de cada cuenta:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code21">Copiar</button><pre class="code" id="code21"><code><span class="kw">SELECT</span> id_cuenta, <span class="kw">COUNT</span>(*) <span class="kw">AS</span> movimientos
+<span class="kw">FROM</span> movimiento
+<span class="kw">GROUP BY</span> id_cuenta;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>id_cuenta</th><th>movimientos</th></tr></thead><tbody><tr><td>1</td><td>9</td></tr><tr><td>2</td><td>5</td></tr><tr><td>3</td><td>4</td></tr><tr><td>5</td><td>1</td></tr><tr><td>6</td><td>6</td></tr></tbody></table></div>
+    <p>Después, el promedio y el máximo de esas cantidades:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code22">Copiar</button><pre class="code" id="code22"><code><span class="kw">SELECT</span> <span class="kw">AVG</span>(t.movimientos) <span class="kw">AS</span> promedio_por_cuenta,
+       <span class="kw">MAX</span>(t.movimientos) <span class="kw">AS</span> maximo_por_cuenta
+<span class="kw">FROM</span> (<span class="kw">SELECT</span> id_cuenta, <span class="kw">COUNT</span>(*) <span class="kw">AS</span> movimientos
+      <span class="kw">FROM</span> movimiento
+      <span class="kw">GROUP BY</span> id_cuenta) <span class="kw">AS</span> t;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>promedio_por_cuenta</th><th>maximo_por_cuenta</th></tr></thead><tbody><tr><td>5.0000</td><td>9</td></tr></tbody></table></div>
+    <p>La tabla derivada necesita un alias, en este caso <code>t</code>, y sus columnas calculadas necesitan nombre, como <code>movimientos</code>, para poder usarlas afuera.</p>
+
+  </section>
+
+  <section class="slide" data-id="vistas" data-section="Guardar consultas">
+    <p class="eyebrow">Guardar consultas</p>
+    <h2>Vistas</h2>
+    
+    <p>Una vista es una consulta guardada con un nombre. Se consulta igual que una tabla, y cada vez que se usa, MySQL ejecuta la consulta con los datos de ese momento. Sirve para no repetir uniones que se usan con frecuencia.</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code23">Copiar</button><pre class="code" id="code23"><code><span class="kw">CREATE OR REPLACE VIEW</span> v_cuenta_detalle <span class="kw">AS</span>
+<span class="kw">SELECT</span> p.nombres <span class="kw">AS</span> persona, cu.nombre <span class="kw">AS</span> cuenta,
+       tc.nombre <span class="kw">AS</span> tipo, tc.clase,
+       cu.codigo_moneda <span class="kw">AS</span> moneda, cu.saldo_inicial, cu.estado
+<span class="kw">FROM</span> cuenta <span class="kw">AS</span> cu
+<span class="kw">INNER JOIN</span> persona <span class="kw">AS</span> p <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">INNER JOIN</span> tipo_cuenta <span class="kw">AS</span> tc <span class="kw">ON</span> cu.id_tipo_cuenta = tc.id_tipo_cuenta;</code></pre></div>
+    <p>Con la vista creada, las cuentas de clase activo en pesos se consultan sin escribir las uniones:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code24">Copiar</button><pre class="code" id="code24"><code><span class="kw">SELECT</span> persona, cuenta, tipo
+<span class="kw">FROM</span> v_cuenta_detalle
+<span class="kw">WHERE</span> clase = <span class="st">&#x27;activo&#x27;</span> <span class="kw">AND</span> moneda = <span class="st">&#x27;COP&#x27;</span>
+<span class="kw">ORDER BY</span> persona;</code></pre></div><div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>cuenta</th><th>tipo</th></tr></thead><tbody><tr><td>Andrés Felipe</td><td>Cuenta de nómina</td><td>ahorros</td></tr><tr><td>Marta Lucía</td><td>Efectivo</td><td>efectivo</td></tr><tr><td>Sofía</td><td>Ahorros de la casa</td><td>ahorros</td></tr><tr><td>Sofía</td><td>Ahorro para el viaje</td><td>ahorros</td></tr><tr><td>Sofía</td><td>Billetera</td><td>billetera digital</td></tr><tr><td>Sofía</td><td>Efectivo</td><td>efectivo</td></tr></tbody></table></div>
+    <p><code>CREATE OR REPLACE VIEW</code> crea la vista o la reemplaza si ya existe, y <code>DROP VIEW v_cuenta_detalle</code> la elimina. Eliminar una vista deja intactas las tablas y sus datos.</p>
+
+  </section>
+
+  <section class="slide" data-id="construir" data-section="Para practicar">
+    <p class="eyebrow">Para practicar</p>
+    <h2>Cómo construir una consulta</h2>
+    
+    <p>Les propongo estos pasos para pasar de una pregunta de Catalina a una consulta:</p>
+    <div class="table-wrap"><table class="reglas">
+      <thead><tr><th>Paso</th><th>Qué decidir</th></tr></thead>
+      <tbody>
+        <tr><td>Las columnas</td><td>Qué datos debe mostrar el resultado, y cuáles son cálculos como sumas o promedios.</td></tr>
+        <tr><td>Las tablas</td><td>En qué tablas están esos datos y qué camino de relaciones las une en el diagrama.</td></tr>
+        <tr><td>Las uniones</td><td>INNER JOIN si solo interesan las filas con pareja; LEFT JOIN si una tabla debe aparecer completa.</td></tr>
+        <tr><td>Los filtros</td><td>Qué condiciones deben cumplir las filas: van en el WHERE.</td></tr>
+        <tr><td>Los grupos</td><td>Si la pregunta dice "por cada", "por mes" o "por persona", hay un GROUP BY.</td></tr>
+        <tr><td>Los filtros de grupos</td><td>Si la condición es sobre un total o un promedio, va en el HAVING.</td></tr>
+        <tr><td>El orden</td><td>Cómo debe leerse el resultado: ORDER BY.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Construyan la consulta por partes y ejecútenla en cada paso: primero las uniones, después los filtros y al final los grupos. Así es más fácil encontrar dónde cambia el resultado.</p>
+
+  </section>
+
+  <section class="slide" data-id="taller" data-section="El taller">
+    <p class="eyebrow">El taller</p>
+    <h2>El taller</h2>
+    
+    <p>En el taller van a responder con consultas las preguntas de Catalina sobre los datos de su propio núcleo, el que construyeron en el taller del modelo físico.</p>
+    <p><a class="button primary" href="https://dacocursos-eng.github.io/basesdedatos/mi-plata-en-orden/taller_consultas.html" target="_blank" rel="noopener">Ir al taller de consultas</a></p>
+
+  </section>
+
+  <section class="slide" data-id="cierre" data-section="Cierre">
+    <p class="eyebrow">Cierre</p>
+    <h2>Para continuar</h2>
+    
+    <p>Las consultas son la forma de obtener información de la base de datos, y en la tercera entrega van a escribir las que responden a los requerimientos de su plataforma de eventos y networking. Los ejemplos de esta sesión les sirven de referencia: la estructura de cada consulta se mantiene aunque cambien las tablas.</p>
+    <p>Quedo atenta a sus preguntas.</p>
+    <div class="sign"><span class="avatar">DA</span><div><small>Saludos,</small><b>Diana Angélica</b></div></div>
+
+  </section>
+
+</main>
+
+<nav class="controls" aria-label="Navegación de la sesión">
+  <div class="controls-inner">
+    <button type="button" id="prev">Anterior</button>
+    <div class="dots" id="dots"></div>
+    <button type="button" class="primary" id="next">Siguiente</button>
+  </div>
+</nav>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var bar = document.getElementById('bar');
+  var dots = document.getElementById('dots');
+  var sectionName = document.getElementById('sectionName');
+  var current = 0;
+  var KEY = 'sesion-consultas-diapositiva';
+  var store = {
+    get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set: function(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  };
+  slides.forEach(function(s, i){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', s.querySelector('h1,h2').textContent);
+    b.addEventListener('click', function(){ go(i, true); });
+    dots.appendChild(b);
+  });
+  function go(i, focus){
+    if (i < 0 || i >= slides.length) return;
+    current = i;
+    slides.forEach(function(s, j){ s.hidden = j !== i; });
+    Array.prototype.forEach.call(dots.children, function(d, j){
+      d.classList.toggle('on', j === i);
+      d.classList.toggle('done', j < i);
+      if (j === i) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+    });
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    sectionName.textContent = slides[i].getAttribute('data-section');
+    var id = slides[i].getAttribute('data-id');
+    if (location.hash !== '#' + id) { try { history.replaceState(null, '', '#' + id); } catch(e){ location.hash = id; } }
+    store.set(KEY, id);
+    window.scrollTo(0, 0);
+    if (focus) { var h = slides[i].querySelector('h1,h2'); h.setAttribute('tabindex','-1'); h.focus({preventScroll:true}); }
+  }
+  function indexOf(id){
+    for (var i = 0; i < slides.length; i++) if (slides[i].getAttribute('data-id') === id) return i;
+    return -1;
+  }
+  prev.addEventListener('click', function(){ go(current - 1, true); });
+  next.addEventListener('click', function(){ go(current + 1, true); });
+  document.addEventListener('keydown', function(e){
+    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
+    if (e.key === 'ArrowRight') go(current + 1, true);
+    if (e.key === 'ArrowLeft') go(current - 1, true);
+  });
+  window.addEventListener('hashchange', function(){
+    var i = indexOf(location.hash.slice(1));
+    if (i >= 0 && i !== current) go(i, false);
+  });
+  var start = indexOf(location.hash.slice(1));
+  if (start < 0) start = indexOf(store.get(KEY) || '');
+  go(start < 0 ? 0 : start, false);
+
+  var status = document.getElementById('copyStatus');
+  var tpl = document.getElementById('plantilla');
+  (document.getElementById('copyTemplate') || document.createElement('i')).addEventListener('click', function(){
+    var html = tpl.innerHTML, text = tpl.innerText;
+    function done(){ status.textContent = 'Formato copiado. Péguenlo en su documento.'; }
+    function fallback(){
+      var r = document.createRange(); r.selectNodeContents(tpl);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      var ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+      if (ok) { sel.removeAllRanges(); done(); }
+      else { status.textContent = 'El formato quedó seleccionado; cópienlo con Ctrl+C o Cmd+C.'; }
+    }
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        var item = new ClipboardItem({
+          'text/html': new Blob([html], {type:'text/html'}),
+          'text/plain': new Blob([text], {type:'text/plain'})
+        });
+        navigator.clipboard.write([item]).then(done, fallback);
+      } else { fallback(); }
+    } catch(e){ fallback(); }
+  });
+})();
+</script>
+
+<script>
+(function(){
+  document.querySelectorAll('.copy[data-copy]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var t = document.getElementById(b.getAttribute('data-copy')).innerText;
+      function ok(){ var o = b.textContent; b.textContent = 'Copiado'; setTimeout(function(){ b.textContent = o; }, 1500); }
+      try {
+        if (navigator.clipboard) { navigator.clipboard.writeText(t).then(ok, function(){ sel(); }); } else { sel(); }
+      } catch(e){ sel(); }
+      function sel(){ var r = document.createRange(); r.selectNodeContents(document.getElementById(b.getAttribute('data-copy'))); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Seleccionado: Ctrl+C'; }
+    });
+  });
+})();
+</script>
+</body>
+</html>

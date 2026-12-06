@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Solución del taller de consultas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+/* Diapositivas de sesión con la misma identidad del taller: tarjeta amplia por paso, barra de avance y navegación fija. */
+:root{
+  --bg:#eef2f6;
+  --surface:#ffffff;
+  --surface-2:#f4f7fa;
+  --ink:#24303d;
+  --muted:#5b6878;
+  --line:#c9d7e4;
+  --accent:#236fa1;
+  --accent-ink:#ffffff;
+  --accent-soft:#e3eef7;
+  --slate:#475577;
+  --ok:#24804f;
+  --ok-soft:#e5f3ea;
+  --warn:#a3501c;
+  --warn-soft:#f8ece3;
+  --font-display:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-body:"Source Sans 3", "Segoe UI", Arial, sans-serif;
+  --step--1:0.9rem;
+  --step-0:1.06rem;
+  --step-1:1.25rem;
+  --step-2:1.6rem;
+  --step-3:2.15rem;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121a23; --surface:#1a2430; --surface-2:#212d3b; --ink:#e3e9f0; --muted:#a3b0bf;
+    --line:#33475c; --accent:#6aaee0; --accent-ink:#0c1620; --accent-soft:#1d3347; --slate:#b4c0d9;
+    --ok:#6cc595; --ok-soft:#173326; --warn:#e6a073; --warn-soft:#3a2518; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121a23; --surface:#1a2430; --surface-2:#212d3b; --ink:#e3e9f0; --muted:#a3b0bf;
+  --line:#33475c; --accent:#6aaee0; --accent-ink:#0c1620; --accent-soft:#1d3347; --slate:#b4c0d9;
+  --ok:#6cc595; --ok-soft:#173326; --warn:#e6a073; --warn-soft:#3a2518; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:var(--step-0); line-height:1.65;
+  display:flex; flex-direction:column;
+}
+.top{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--bg);
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); padding-block:12px 8px;
+}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg)}
+.top-inner{max-width:62rem; margin:0 auto; display:flex; flex-direction:column; gap:8px}
+.top-row{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap}
+.course{font-size:var(--step--1); color:var(--muted); letter-spacing:.06em; text-transform:uppercase; font-weight:600}
+.section-name{font-size:var(--step--1); color:var(--accent); font-weight:700}
+.bar{height:6px; background:var(--line); border-radius:99px; overflow:hidden}
+.bar span{display:block; height:100%; width:0; background:var(--accent); transition:width .3s ease}
+main{
+  flex:1; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); padding-block:8px 24px;
+}
+.slide{
+  max-width:62rem; margin:0 auto; background:var(--surface); border:1px solid var(--line); border-radius:14px;
+  padding:clamp(22px,4vw,44px); display:flex; flex-direction:column; gap:16px;
+}
+.slide[hidden]{display:none!important}
+.eyebrow{font-size:var(--step--1); letter-spacing:.08em; text-transform:uppercase; color:var(--slate); font-weight:700; margin:0}
+h1,h2,h3{font-family:var(--font-display); color:var(--ink); text-wrap:balance; margin:0; line-height:1.2}
+h1{font-size:var(--step-3); color:var(--accent)}
+h2{font-size:var(--step-2)}
+h3{font-size:var(--step-1); color:var(--slate)}
+p{margin:0; max-width:68ch}
+.lead{font-size:var(--step-1); color:var(--muted); max-width:52ch}
+ul{margin:0; padding-left:1.3em; display:flex; flex-direction:column; gap:8px; max-width:68ch}
+strong{color:var(--ink)}
+.cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:16px}
+.cols > *{min-width:0}
+.panel{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; display:flex; flex-direction:column; gap:8px}
+.cols.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){ .cols.four{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:520px){ .cols.four{grid-template-columns:1fr} }
+.iana{display:grid; grid-template-columns:minmax(0,14rem) 1fr; gap:22px; align-items:center}
+.iana img{width:100%; border-radius:14px; border:1px solid var(--line); display:block}
+.iana-text{display:flex; flex-direction:column; gap:12px; min-width:0}
+@media (max-width:620px){ .iana{grid-template-columns:1fr} .iana img{max-width:14rem} }
+.panel h3{font-size:var(--step-0); font-family:var(--font-body); font-weight:700; color:var(--accent)}
+.formula{
+  font-family:var(--font-display); font-size:var(--step-1); background:var(--accent-soft); border-left:4px solid var(--accent);
+  padding:14px 18px; border-radius:6px; max-width:52ch;
+}
+.formula em{color:var(--accent); font-style:normal; font-weight:700}
+.compare{display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:14px}
+.compare > div{border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; min-width:0}
+.yes{background:var(--ok-soft); border:1px solid var(--ok)}
+.no{background:var(--warn-soft); border:1px solid var(--warn)}
+.tag{font-size:var(--step--1); font-weight:700; letter-spacing:.04em; text-transform:uppercase}
+.yes .tag{color:var(--ok)} .no .tag{color:var(--warn)}
+.table-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:8px}
+table{border-collapse:collapse; width:100%; min-width:34rem; font-size:var(--step--1)}
+th{background:var(--slate); color:var(--surface); text-align:left; padding:8px 12px; font-weight:600}
+td{padding:9px 12px; border-top:1px solid var(--line); vertical-align:top}
+.story{border:1px solid var(--line); border-radius:10px; overflow:hidden}
+.story div{display:grid; grid-template-columns:9.5rem 1fr; border-top:1px solid var(--line)}
+.story div:first-child{border-top:0}
+.story b{background:var(--surface-2); color:var(--slate); padding:9px 12px; font-size:var(--step--1)}
+.story span{padding:9px 12px; font-size:var(--step--1); min-width:0}
+@media (max-width:520px){ .story div{grid-template-columns:1fr} }
+.flow{display:flex; flex-direction:row; flex-wrap:wrap; gap:10px; align-items:stretch; list-style:none; padding:0; max-width:none}
+.flow li{flex:1 1 7rem; border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:var(--surface-2); display:flex; flex-direction:column; gap:4px; position:relative}
+.flow li:not(:last-child)::after{content:"\2192"; position:absolute; right:-10px; top:50%; transform:translate(50%,-50%); color:var(--muted); font-weight:700; z-index:1}
+@media (max-width:640px){ .flow{flex-direction:column} .flow li{flex:none} .flow li:not(:last-child)::after{content:"\2193"; right:50%; top:auto; bottom:-10px; transform:translate(50%,50%)} }
+.flow li.here{border-color:var(--accent); background:var(--accent-soft)}
+.flow li small{color:var(--muted); line-height:1.4}
+.flow li b{font-family:var(--font-display); font-size:var(--step-0)}
+.flow .chip{align-self:flex-start; font-size:.75rem; font-weight:700; color:var(--accent-ink); background:var(--accent); padding:1px 8px; border-radius:99px; letter-spacing:.03em}
+.diagram{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:16px; overflow-x:auto}
+.diagram svg{display:block; min-width:30rem; width:100%; max-width:40rem; height:auto; margin:0 auto}
+.legend{display:flex; flex-wrap:wrap; gap:8px 20px; font-size:var(--step--1); color:var(--muted)}
+.people{display:grid; grid-template-columns:repeat(auto-fit,minmax(16rem,1fr)); gap:16px}
+.person{border:1px solid var(--line); border-radius:12px; padding:18px; display:flex; gap:14px; align-items:flex-start; background:var(--surface-2)}
+.person > div{min-width:0; display:flex; flex-direction:column; gap:4px}
+.avatar{flex:none; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; font-family:var(--font-display); font-weight:700; font-size:1.2rem; background:var(--accent); color:var(--accent-ink)}
+.avatar.alt{background:var(--slate); color:var(--surface)}
+.note{background:var(--accent-soft); border-radius:10px; padding:14px 18px; max-width:68ch}
+.player{border:1px solid var(--accent); border-radius:12px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; background:var(--accent-soft)}
+.player h3{font-family:var(--font-body); font-size:var(--step-0); color:var(--accent)}
+.player audio{width:100%}
+.player .missing{font-size:var(--step--1); color:var(--muted)}
+.scenes{display:flex; flex-wrap:wrap; gap:8px; list-style:none; padding:0; max-width:none}
+.scenes li{border:1px solid var(--line); border-radius:99px; padding:4px 12px; font-size:var(--step--1); background:var(--surface)}
+.checks{list-style:none; padding:0}
+.checks li{display:flex; gap:10px}
+.checks li::before{content:""; flex:none; width:1.05em; height:1.05em; margin-top:.3em; border:2px solid var(--accent); border-radius:4px}
+button:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.template{border:1px solid var(--line); border-radius:10px; background:#ffffff; color:#24303d; padding:18px 20px; max-height:24rem; overflow:auto; font-size:var(--step--1)}
+.template p{margin:0 0 8px}
+.template table{min-width:0; font-size:inherit}
+.template th{color:#24303d}
+.tracks{gap:6px}
+.track{display:grid; grid-template-columns:minmax(0,15rem) 1fr; gap:4px 14px; align-items:center; padding:6px 0; border-top:1px solid var(--line)}
+.track:first-child{border-top:0}
+.track span{font-weight:600; font-size:var(--step--1); color:var(--ink)}
+.track audio{width:100%; min-width:0}
+.track .missing{grid-column:2}
+@media (max-width:560px){ .track{grid-template-columns:1fr} .track .missing{grid-column:1} }
+.actions{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+.status{font-size:var(--step--1); color:var(--ok)}
+.sign{display:flex; align-items:center; gap:12px; margin-top:6px}
+.sign .avatar{width:44px; height:44px; font-size:1rem}
+.sign small{display:block; color:var(--muted)}
+.sign b{color:var(--slate)}
+nav.controls{
+  position:sticky; bottom:0; z-index:5; background:var(--bg); border-top:1px solid var(--line);
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));
+}
+.controls-inner{max-width:62rem; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:12px}
+button{
+  font:inherit; font-weight:700; border-radius:10px; padding:10px 18px; cursor:pointer; border:2px solid var(--accent);
+  background:var(--surface); color:var(--accent);
+}
+a.button{display:inline-block; text-decoration:none; font-weight:700; border-radius:10px; padding:10px 18px; border:2px solid var(--accent)}
+a.button.primary, button.primary{background:var(--accent); color:var(--accent-ink)}
+button:disabled{opacity:.4; cursor:default}
+.dots{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; flex:1; min-width:0}
+.dots button{width:12px; height:12px; padding:0; border-radius:50%; border:2px solid var(--line); background:var(--surface)}
+.dots button.on{background:var(--accent); border-color:var(--accent)}
+.dots button.done{border-color:var(--accent)}
+@media (max-width:560px){ .dots{display:none} button{padding:10px 14px} }
+@media (prefers-reduced-motion:reduce){ .bar span{transition:none} }
+
+
+.cols.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){ .cols.three{grid-template-columns:1fr} }
+.datos td.hl{background:var(--warn-soft); color:var(--warn); font-weight:600}
+.datos{min-width:30rem}
+.narrow{max-width:24rem}
+.narrow table{min-width:0}
+.diagram.mid svg{max-width:52rem; min-width:40rem}
+.diagram.wide svg{max-width:none; min-width:46rem}
+.diagram.small svg{max-width:17rem; min-width:14rem}
+
+.code-wrap{position:relative; margin:0.4rem 0 1rem}
+pre.code{background:#f5f8fb; border:1px solid #d5dee8; border-radius:10px; padding:0.9rem 1rem; overflow:auto; font-family:ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size:0.86rem; line-height:1.5; color:#24303d; margin:0; white-space:pre}
+pre.code .kw{color:#1d5f8f; font-weight:700}
+pre.code .ty{color:#7a4fa0}
+pre.code .st{color:#9a4d16}
+pre.code .cm{color:#6b7787; font-style:italic}
+.code-wrap .copy{position:absolute; top:6px; right:6px; font-size:0.75rem; padding:4px 10px; min-height:0}
+.sqlerror{background:var(--warn-soft); color:var(--warn); border-radius:8px; padding:0.6rem 0.9rem; font-family:ui-monospace, Consolas, monospace; font-size:0.82rem; margin:0.3rem 0 1rem; overflow-wrap:anywhere}
+.sqlerror strong{font-family:inherit}
+table.resultado td{white-space:nowrap}
+.mapa{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.8rem; margin:0.8rem 0 1rem}
+.mapa .grupo{border:1.5px solid #b8cfe0; border-radius:12px; padding:0.8rem; background:var(--surface)}
+.mapa .grupo b{display:block; color:var(--accent); margin-bottom:0.2rem}
+.mapa .grupo small{display:block; color:var(--muted); margin-bottom:0.5rem}
+.mapa .chip{display:inline-block; border-radius:999px; padding:2px 10px; margin:2px 4px 2px 0; background:#e3eef7; color:#1d5f8f; font-family:ui-monospace, Consolas, monospace; font-size:0.8rem; font-weight:700}
+.mapa .chip.on{background:#f2b632; color:#3a2a00}
+.mapa .grupo.on{border-color:var(--accent); box-shadow:0 0 0 2px rgba(35,111,161,.15)}
+@media (max-width:760px){ .mapa{grid-template-columns:1fr} }
+.cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){ .cols.two{grid-template-columns:1fr} }
+.figura img{width:100%; height:auto; border:1px solid #d5dee8; border-radius:10px; background:#fff}
+table.reglas{min-width:38rem}
+table.reglas td:first-child{white-space:nowrap}
+
+.res-scroll{max-height:22rem; overflow:auto; border-radius:10px; margin-bottom:1rem}
+.res-scroll .table-wrap{margin:0}
+.venn{display:block; width:100%; max-width:15rem; height:auto; margin:0.2rem 0 0.6rem}
+.venns{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0.8rem; margin:0.6rem 0 1rem}
+.venns .panel{padding:0.8rem}
+.venns b{display:block; color:var(--accent); font-family:ui-monospace, Consolas, monospace; font-size:0.9rem}
+.venns small{display:block; color:var(--muted); line-height:1.4}
+@media (max-width:760px){ .venns{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.lado{display:grid; grid-template-columns:minmax(0,15rem) minmax(0,1fr); gap:1.2rem; align-items:start}
+@media (max-width:760px){ .lado{grid-template-columns:1fr} }
+.pregunta{border-left:4px solid var(--accent); background:var(--surface); border-radius:0 10px 10px 0; padding:0.7rem 1rem; margin:0.4rem 0 1rem; font-style:italic}
+.pregunta small{display:block; font-style:normal; color:var(--muted); margin-top:0.2rem}
+ul.preguntas{list-style:none; padding:0; margin:0.4rem 0 1rem}
+ul.preguntas li{border-left:4px solid var(--accent); background:var(--surface); border-radius:0 10px 10px 0; padding:0.6rem 1rem; margin:0 0 0.6rem}
+.nota-julian{background:#eef5ea; color:#2f5a23; border-radius:8px; padding:0.6rem 0.9rem; margin:0.3rem 0 1rem}
+.nota-julian b{display:block}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="top-row">
+      <span class="course">Bases de Datos · Solución</span>
+      <span class="section-name" id="sectionName">Bienvenida</span>
+    </div>
+    <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+  </div>
+</header>
+
+<main id="slides">
+
+  <section class="slide" data-id="bienvenida" data-section="Bienvenida">
+    <p class="eyebrow">Bienvenida</p>
+    <h2>La solución de Julián</h2>
+    
+    <p class="lead">Las consultas de Julián para las preguntas de Catalina.</p>
+    <p>Apreciados estudiantes:</p>
+    <p>Aquí está la forma en que Julián respondió las preguntas del taller de consultas, con el resultado que cada consulta produce en MySQL y una nota sobre sus decisiones. Julián trabajó con sus propios datos, así que sus resultados son distintos de los suyos. Al comparar, revisen cómo está construida cada consulta: qué tablas une, qué tipo de unión usa, dónde filtra y cómo agrupa.</p>
+    <p>Cuando una pregunta admite varias soluciones, la de Julián es una de ellas. Si su consulta es distinta y produce el resultado correcto con sus datos, su solución es válida.</p>
+
+  </section>
+
+  <section class="slide" data-id="descargas" data-section="Antes de empezar">
+    <p class="eyebrow">Antes de empezar</p>
+    <h2>Los scripts</h2>
+    
+    <p>Para ejecutar las consultas de Julián en su computador, ejecuten estos scripts en orden:</p>
+    <ul class="checks">
+      <li><a href="sql/01_creacion_tablas.sql" target="_blank" rel="noopener">01_creacion_tablas.sql</a>: crea la base de datos de Julián y sus tablas;</li>
+      <li><a href="sql/02_poblado.sql" target="_blank" rel="noopener">02_poblado.sql</a>: la puebla con los datos del caso;</li>
+      <li><a href="sql/05_datos_adicionales.sql" target="_blank" rel="noopener">05_datos_adicionales.sql</a>: agrega los movimientos de octubre y noviembre que necesitan las preguntas;</li>
+      <li><a href="sql/06_consultas.sql" target="_blank" rel="noopener">06_consultas.sql</a>: tiene todas las consultas de esta solución.</li>
+    </ul>
+    <p>Los resultados de esta página corresponden a esos cuatro scripts ejecutados sobre una base de datos vacía. Si antes ejecutaron el script <em>03_actualizar_eliminar_consultar.sql</em>, algunos resultados van a cambiar.</p>
+
+  </section>
+
+  <section class="slide" data-id="datos" data-section="Antes de empezar">
+    <p class="eyebrow">Antes de empezar</p>
+    <h2>Los datos de Julián</h2>
+    
+    <p>Julián revisó sus datos con la lista del taller y agregó once movimientos de Sofía y de Andrés Felipe en octubre y noviembre. Así quedaron los datos que usan las preguntas sobre lo que falta:</p>
+    <div class="table-wrap"><table class="reglas">
+      <thead><tr><th>Lo que pide la lista</th><th>En los datos de Julián</th></tr></thead>
+      <tbody>
+        <tr><td>Una persona sin movimientos</td><td>Marta Lucía, que tiene una cuenta de efectivo sin movimientos.</td></tr>
+        <tr><td>Una ciudad sin personas</td><td>Barranquilla.</td></tr>
+        <tr><td>Cuentas sin movimientos</td><td>Ahorro para el viaje, Ahorros en dólares y el efectivo de Marta Lucía.</td></tr>
+        <tr><td>Una persona sin categorías propias</td><td>Marta Lucía. Sofía creó Mascotas y Andrés Felipe, Venta de artesanías.</td></tr>
+        <tr><td>Una categoría de gasto sin movimientos</td><td>Alimentación: los gastos de comida están en sus subcategorías.</td></tr>
+        <tr><td>Movimientos en varios meses</td><td>De septiembre a noviembre de 2026.</td></tr>
+        <tr><td>Una compra a cuotas con tarjeta</td><td>La nevera, a tres cuotas con una tasa de 28,50 %.</td></tr>
+        <tr><td>Gastos hormiga</td><td>Tintos, empanada y galletas de Sofía, que tiene un tope de 15.000 pesos.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code1">Copiar</button><pre class="code" id="code1" style="max-height:18rem"><code><span class="kw">INSERT INTO</span> movimiento (id_cuenta, id_categoria, id_tercero, id_pago_fijo, fecha_ocurrencia,
+                        fecha_registro, valor, descripcion, numero_cuotas, tasa_interes) <span class="kw">VALUES</span>
+<span class="cm">  -- Sofía</span>
+  (1, 1, 2, <span class="kw">NULL</span>, <span class="st">&#x27;2026-10-30&#x27;</span>, <span class="st">&#x27;2026-10-30 18:00:00&#x27;</span>, 4800000, <span class="st">&#x27;Salario de octubre&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+  (1, 3, 3, 1, <span class="st">&#x27;2026-11-05&#x27;</span>, <span class="st">&#x27;2026-11-05 09:10:00&#x27;</span>, 1200000, <span class="st">&#x27;Arriendo de noviembre&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+  (2, 7, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="st">&#x27;2026-11-07&#x27;</span>, <span class="st">&#x27;2026-11-09 20:00:00&#x27;</span>, 4500, <span class="st">&#x27;Tinto&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+  (3, 6, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="st">&#x27;2026-11-08&#x27;</span>, <span class="st">&#x27;2026-11-08 22:30:00&#x27;</span>, 120000, <span class="st">&#x27;Almuerzo con la familia&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+  (1, 9, <span class="kw">NULL</span>, 2, <span class="st">&#x27;2026-11-15&#x27;</span>, <span class="st">&#x27;2026-11-15 07:50:00&#x27;</span>, 95000, <span class="st">&#x27;Internet de noviembre&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+  (2, 10, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="st">&#x27;2026-11-18&#x27;</span>, <span class="st">&#x27;2026-11-18 21:00:00&#x27;</span>, 46000, <span class="st">&#x27;Cine&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+  (2, 7, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="st">&#x27;2026-11-20&#x27;</span>, <span class="st">&#x27;2026-11-22 08:15:00&#x27;</span>, 6000, <span class="st">&#x27;Galletas&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+<span class="cm">  -- Andrés Felipe</span>
+  (6, 2, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="st">&#x27;2026-11-02&#x27;</span>, <span class="st">&#x27;2026-11-02 11:00:00&#x27;</span>, 2600000, <span class="st">&#x27;Honorarios de octubre&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+  (6, 13, 7, <span class="kw">NULL</span>, <span class="st">&#x27;2026-11-12&#x27;</span>, <span class="st">&#x27;2026-11-12 16:00:00&#x27;</span>, 380000, <span class="st">&#x27;Venta de mochilas&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+  (6, 5, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="st">&#x27;2026-11-14&#x27;</span>, <span class="st">&#x27;2026-11-14 18:30:00&#x27;</span>, 210000, <span class="st">&#x27;Mercado&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>),
+  (6, 8, <span class="kw">NULL</span>, <span class="kw">NULL</span>, <span class="st">&#x27;2026-11-22&#x27;</span>, <span class="st">&#x27;2026-11-23 07:00:00&#x27;</span>, 64000, <span class="st">&#x27;Recarga de transporte&#x27;</span>, <span class="kw">NULL</span>, <span class="kw">NULL</span>);</code></pre></div>
+
+  </section>
+
+  <section class="slide" data-id="p01" data-section="Unir tablas">
+    <p class="eyebrow">Unir tablas</p>
+    <h2>Los movimientos con su categoría</h2>
+    
+    <div class="pregunta">Quiero ver todos los movimientos con su fecha, su descripción, su valor, el nombre de la categoría y si es un ingreso o un gasto, del más reciente al más antiguo.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code2">Copiar</button><pre class="code" id="code2"><code><span class="kw">SELECT</span> m.fecha_ocurrencia, m.descripcion, m.valor,
+       c.nombre <span class="kw">AS</span> categoria, c.naturaleza
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">ORDER BY</span> m.fecha_ocurrencia <span class="kw">DESC</span>;</code></pre></div>
+    <div class="res-scroll"><div class="table-wrap"><table class="datos resultado"><thead><tr><th>fecha_ocurrencia</th><th>descripcion</th><th>valor</th><th>categoria</th><th>naturaleza</th></tr></thead><tbody><tr><td>2026-11-22</td><td>Recarga de transporte</td><td>64000.00</td><td>Transporte</td><td>gasto</td></tr><tr><td>2026-11-20</td><td>Galletas</td><td>6000.00</td><td>Cafetería</td><td>gasto</td></tr><tr><td>2026-11-18</td><td>Cine</td><td>46000.00</td><td>Entretenimiento</td><td>gasto</td></tr><tr><td>2026-11-15</td><td>Internet de noviembre</td><td>95000.00</td><td>Servicios públicos</td><td>gasto</td></tr><tr><td>2026-11-14</td><td>Mercado</td><td>210000.00</td><td>Mercado</td><td>gasto</td></tr><tr><td>2026-11-12</td><td>Venta de mochilas</td><td>380000.00</td><td>Venta de artesanías</td><td>ingreso</td></tr><tr><td>2026-11-08</td><td>Almuerzo con la familia</td><td>120000.00</td><td>Restaurantes</td><td>gasto</td></tr><tr><td>2026-11-07</td><td>Tinto</td><td>4500.00</td><td>Cafetería</td><td>gasto</td></tr><tr><td>2026-11-05</td><td>Arriendo de noviembre</td><td>1200000.00</td><td>Vivienda</td><td>gasto</td></tr><tr><td>2026-11-03</td><td>Mercado</td><td>280000.00</td><td>Mercado</td><td>gasto</td></tr><tr><td>2026-11-02</td><td>Honorarios de octubre</td><td>2600000.00</td><td>Honorarios</td><td>ingreso</td></tr><tr><td>2026-10-30</td><td>Salario de octubre</td><td>4800000.00</td><td>Salario</td><td>ingreso</td></tr><tr><td>2026-10-22</td><td>Concentrado para la perra</td><td>85000.00</td><td>Mascotas</td><td>gasto</td></tr><tr><td>2026-10-21</td><td>Empanada</td><td>3500.00</td><td>Cafetería</td><td>gasto</td></tr><tr><td>2026-10-20</td><td>Nevera</td><td>1800000.00</td><td>Hogar</td><td>gasto</td></tr><tr><td>2026-10-15</td><td>Internet de octubre</td><td>95000.00</td><td>Servicios públicos</td><td>gasto</td></tr><tr><td>2026-10-12</td><td>Hotel</td><td>900000.00</td><td>Entretenimiento</td><td>gasto</td></tr><tr><td>2026-10-12</td><td>Tiquetes aéreos</td><td>640000.00</td><td>Transporte</td><td>gasto</td></tr><tr><td>2026-10-11</td><td>Almuerzo</td><td>42000.00</td><td>Restaurantes</td><td>gasto</td></tr><tr><td>2026-10-10</td><td>Venta de mochilas</td><td>450000.00</td><td>Venta de artesanías</td><td>ingreso</td></tr><tr><td>2026-10-06</td><td>Mercado</td><td>320000.00</td><td>Mercado</td><td>gasto</td></tr><tr><td>2026-10-05</td><td>Arriendo de octubre</td><td>1200000.00</td><td>Vivienda</td><td>gasto</td></tr><tr><td>2026-10-03</td><td>Tinto</td><td>4500.00</td><td>Cafetería</td><td>gasto</td></tr><tr><td>2026-10-03</td><td>Domicilio</td><td>18000.00</td><td>Restaurantes</td><td>gasto</td></tr><tr><td>2026-09-30</td><td>Salario de septiembre</td><td>4800000.00</td><td>Salario</td><td>ingreso</td></tr></tbody></table></div></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>La naturaleza está en la categoría, así que basta con unir el movimiento con su categoría.</div>
+
+  </section>
+
+  <section class="slide" data-id="p02" data-section="Unir tablas">
+    <p class="eyebrow">Unir tablas</p>
+    <h2>Los movimientos con la cuenta y la persona</h2>
+    
+    <div class="pregunta">Para cada movimiento quiero ver también el nombre de la cuenta y el nombre completo de la persona dueña de la cuenta.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code3">Copiar</button><pre class="code" id="code3"><code><span class="kw">SELECT</span> m.fecha_ocurrencia, m.descripcion, m.valor,
+       cu.nombre <span class="kw">AS</span> cuenta,
+       <span class="kw">CONCAT</span>(p.nombres, <span class="st">&#x27; &#x27;</span>, p.apellidos) <span class="kw">AS</span> persona
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">INNER JOIN</span> persona <span class="kw">AS</span> p <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">ORDER BY</span> persona, m.fecha_ocurrencia;</code></pre></div>
+    <div class="res-scroll"><div class="table-wrap"><table class="datos resultado"><thead><tr><th>fecha_ocurrencia</th><th>descripcion</th><th>valor</th><th>cuenta</th><th>persona</th></tr></thead><tbody><tr><td>2026-10-10</td><td>Venta de mochilas</td><td>450000.00</td><td>Cuenta de nómina</td><td>Andrés Felipe Torres Díaz</td></tr><tr><td>2026-10-11</td><td>Almuerzo</td><td>42000.00</td><td>Cuenta de nómina</td><td>Andrés Felipe Torres Díaz</td></tr><tr><td>2026-11-02</td><td>Honorarios de octubre</td><td>2600000.00</td><td>Cuenta de nómina</td><td>Andrés Felipe Torres Díaz</td></tr><tr><td>2026-11-12</td><td>Venta de mochilas</td><td>380000.00</td><td>Cuenta de nómina</td><td>Andrés Felipe Torres Díaz</td></tr><tr><td>2026-11-14</td><td>Mercado</td><td>210000.00</td><td>Cuenta de nómina</td><td>Andrés Felipe Torres Díaz</td></tr><tr><td>2026-11-22</td><td>Recarga de transporte</td><td>64000.00</td><td>Cuenta de nómina</td><td>Andrés Felipe Torres Díaz</td></tr><tr><td>2026-09-30</td><td>Salario de septiembre</td><td>4800000.00</td><td>Ahorros de la casa</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-03</td><td>Domicilio</td><td>18000.00</td><td>Ahorros de la casa</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-03</td><td>Tinto</td><td>4500.00</td><td>Efectivo</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-05</td><td>Arriendo de octubre</td><td>1200000.00</td><td>Ahorros de la casa</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-06</td><td>Mercado</td><td>320000.00</td><td>Ahorros de la casa</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-12</td><td>Tiquetes aéreos</td><td>640000.00</td><td>Tarjeta del supermercado</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-12</td><td>Hotel</td><td>900000.00</td><td>Tarjeta del supermercado</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-15</td><td>Internet de octubre</td><td>95000.00</td><td>Ahorros de la casa</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-20</td><td>Nevera</td><td>1800000.00</td><td>Tarjeta del supermercado</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-21</td><td>Empanada</td><td>3500.00</td><td>Efectivo</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-22</td><td>Concentrado para la perra</td><td>85000.00</td><td>Billetera</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-10-30</td><td>Salario de octubre</td><td>4800000.00</td><td>Ahorros de la casa</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-11-03</td><td>Mercado</td><td>280000.00</td><td>Ahorros de la casa</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-11-05</td><td>Arriendo de noviembre</td><td>1200000.00</td><td>Ahorros de la casa</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-11-07</td><td>Tinto</td><td>4500.00</td><td>Efectivo</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-11-08</td><td>Almuerzo con la familia</td><td>120000.00</td><td>Tarjeta del supermercado</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-11-15</td><td>Internet de noviembre</td><td>95000.00</td><td>Ahorros de la casa</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-11-18</td><td>Cine</td><td>46000.00</td><td>Efectivo</td><td>Sofía Ramírez Gómez</td></tr><tr><td>2026-11-20</td><td>Galletas</td><td>6000.00</td><td>Efectivo</td><td>Sofía Ramírez Gómez</td></tr></tbody></table></div></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>El movimiento llega a la persona a través de la cuenta. CONCAT une los nombres y los apellidos en una sola columna.</div>
+
+  </section>
+
+  <section class="slide" data-id="p03" data-section="Unir tablas">
+    <p class="eyebrow">Unir tablas</p>
+    <h2>Las compras a cuotas con tarjeta de crédito</h2>
+    
+    <div class="pregunta">Quiero ver las compras a más de una cuota hechas con tarjeta de crédito: la persona, la tarjeta, la descripción, el valor, el número de cuotas y la tasa de interés.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code4">Copiar</button><pre class="code" id="code4"><code><span class="kw">SELECT</span> p.nombres <span class="kw">AS</span> persona, cu.nombre <span class="kw">AS</span> tarjeta,
+       m.descripcion, m.valor, m.numero_cuotas, m.tasa_interes
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">INNER JOIN</span> tipo_cuenta <span class="kw">AS</span> tc <span class="kw">ON</span> cu.id_tipo_cuenta = tc.id_tipo_cuenta
+<span class="kw">INNER JOIN</span> persona <span class="kw">AS</span> p <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">WHERE</span> tc.nombre = <span class="st">&#x27;tarjeta de crédito&#x27;</span>
+  <span class="kw">AND</span> m.numero_cuotas &gt; 1;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>tarjeta</th><th>descripcion</th><th>valor</th><th>numero_cuotas</th><th>tasa_interes</th></tr></thead><tbody><tr><td>Sofía</td><td>Tarjeta del supermercado</td><td>Nevera</td><td>1800000.00</td><td>3</td><td>28.50</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>El tipo de cuenta se une solo para filtrar: sus columnas no aparecen en el resultado, pero el filtro las necesita.</div>
+
+  </section>
+
+  <section class="slide" data-id="p04" data-section="Lo que falta">
+    <p class="eyebrow">Lo que falta</p>
+    <h2>Las cuentas con sus movimientos</h2>
+    
+    <div class="pregunta">Quiero ver todas las cuentas con sus movimientos, incluidas las cuentas que todavía no tienen movimientos.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code5">Copiar</button><pre class="code" id="code5"><code><span class="kw">SELECT</span> cu.nombre <span class="kw">AS</span> cuenta, m.fecha_ocurrencia, m.descripcion, m.valor
+<span class="kw">FROM</span> cuenta <span class="kw">AS</span> cu
+<span class="kw">LEFT JOIN</span> movimiento <span class="kw">AS</span> m <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">ORDER BY</span> cu.id_cuenta, m.fecha_ocurrencia;</code></pre></div>
+    <div class="res-scroll"><div class="table-wrap"><table class="datos resultado"><thead><tr><th>cuenta</th><th>fecha_ocurrencia</th><th>descripcion</th><th>valor</th></tr></thead><tbody><tr><td>Ahorros de la casa</td><td>2026-09-30</td><td>Salario de septiembre</td><td>4800000.00</td></tr><tr><td>Ahorros de la casa</td><td>2026-10-03</td><td>Domicilio</td><td>18000.00</td></tr><tr><td>Ahorros de la casa</td><td>2026-10-05</td><td>Arriendo de octubre</td><td>1200000.00</td></tr><tr><td>Ahorros de la casa</td><td>2026-10-06</td><td>Mercado</td><td>320000.00</td></tr><tr><td>Ahorros de la casa</td><td>2026-10-15</td><td>Internet de octubre</td><td>95000.00</td></tr><tr><td>Ahorros de la casa</td><td>2026-10-30</td><td>Salario de octubre</td><td>4800000.00</td></tr><tr><td>Ahorros de la casa</td><td>2026-11-03</td><td>Mercado</td><td>280000.00</td></tr><tr><td>Ahorros de la casa</td><td>2026-11-05</td><td>Arriendo de noviembre</td><td>1200000.00</td></tr><tr><td>Ahorros de la casa</td><td>2026-11-15</td><td>Internet de noviembre</td><td>95000.00</td></tr><tr><td>Efectivo</td><td>2026-10-03</td><td>Tinto</td><td>4500.00</td></tr><tr><td>Efectivo</td><td>2026-10-21</td><td>Empanada</td><td>3500.00</td></tr><tr><td>Efectivo</td><td>2026-11-07</td><td>Tinto</td><td>4500.00</td></tr><tr><td>Efectivo</td><td>2026-11-18</td><td>Cine</td><td>46000.00</td></tr><tr><td>Efectivo</td><td>2026-11-20</td><td>Galletas</td><td>6000.00</td></tr><tr><td>Tarjeta del supermercado</td><td>2026-10-12</td><td>Tiquetes aéreos</td><td>640000.00</td></tr><tr><td>Tarjeta del supermercado</td><td>2026-10-12</td><td>Hotel</td><td>900000.00</td></tr><tr><td>Tarjeta del supermercado</td><td>2026-10-20</td><td>Nevera</td><td>1800000.00</td></tr><tr><td>Tarjeta del supermercado</td><td>2026-11-08</td><td>Almuerzo con la familia</td><td>120000.00</td></tr><tr><td>Ahorro para el viaje</td><td>NULL</td><td>NULL</td><td>NULL</td></tr><tr><td>Billetera</td><td>2026-10-22</td><td>Concentrado para la perra</td><td>85000.00</td></tr><tr><td>Cuenta de nómina</td><td>2026-10-10</td><td>Venta de mochilas</td><td>450000.00</td></tr><tr><td>Cuenta de nómina</td><td>2026-10-11</td><td>Almuerzo</td><td>42000.00</td></tr><tr><td>Cuenta de nómina</td><td>2026-11-02</td><td>Honorarios de octubre</td><td>2600000.00</td></tr><tr><td>Cuenta de nómina</td><td>2026-11-12</td><td>Venta de mochilas</td><td>380000.00</td></tr><tr><td>Cuenta de nómina</td><td>2026-11-14</td><td>Mercado</td><td>210000.00</td></tr><tr><td>Cuenta de nómina</td><td>2026-11-22</td><td>Recarga de transporte</td><td>64000.00</td></tr><tr><td>Ahorros en dólares</td><td>NULL</td><td>NULL</td><td>NULL</td></tr><tr><td>Efectivo</td><td>NULL</td><td>NULL</td><td>NULL</td></tr></tbody></table></div></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>La tabla que debe aparecer completa, cuenta, va a la izquierda del LEFT JOIN.</div>
+
+  </section>
+
+  <section class="slide" data-id="p05" data-section="Lo que falta">
+    <p class="eyebrow">Lo que falta</p>
+    <h2>Las cuentas sin movimientos</h2>
+    
+    <div class="pregunta">¿Qué cuentas no tienen ningún movimiento registrado? Quiero ver también de quién es cada una.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code6">Copiar</button><pre class="code" id="code6"><code><span class="kw">SELECT</span> p.nombres <span class="kw">AS</span> persona, cu.nombre <span class="kw">AS</span> cuenta
+<span class="kw">FROM</span> cuenta <span class="kw">AS</span> cu
+<span class="kw">INNER JOIN</span> persona <span class="kw">AS</span> p <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">LEFT JOIN</span> movimiento <span class="kw">AS</span> m <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">WHERE</span> m.id_movimiento <span class="kw">IS</span> <span class="kw">NULL</span>;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>cuenta</th></tr></thead><tbody><tr><td>Sofía</td><td>Ahorro para el viaje</td></tr><tr><td>Andrés Felipe</td><td>Ahorros en dólares</td></tr><tr><td>Marta Lucía</td><td>Efectivo</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>Las cuentas sin movimientos son las filas en las que la llave primaria del movimiento quedó en NULL después del LEFT JOIN.</div>
+
+  </section>
+
+  <section class="slide" data-id="p06" data-section="Lo que falta">
+    <p class="eyebrow">Lo que falta</p>
+    <h2>Las ciudades sin personas</h2>
+    
+    <div class="pregunta">¿En qué ciudades no tenemos todavía personas registradas?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code7">Copiar</button><pre class="code" id="code7"><code><span class="kw">SELECT</span> ci.nombre <span class="kw">AS</span> ciudad
+<span class="kw">FROM</span> persona <span class="kw">AS</span> p
+<span class="kw">RIGHT JOIN</span> ciudad <span class="kw">AS</span> ci <span class="kw">ON</span> p.id_ciudad = ci.id_ciudad
+<span class="kw">WHERE</span> p.id_persona <span class="kw">IS</span> <span class="kw">NULL</span>;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>ciudad</th></tr></thead><tbody><tr><td>Barranquilla</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>Julián la resolvió con RIGHT JOIN para practicarlo. Con ciudad a la izquierda y LEFT JOIN el resultado es el mismo.</div>
+
+  </section>
+
+  <section class="slide" data-id="p07" data-section="Lo que falta">
+    <p class="eyebrow">Lo que falta</p>
+    <h2>Las personas con sus movimientos</h2>
+    
+    <div class="pregunta">Quiero ver todas las personas con sus movimientos. Las personas que todavía no tienen movimientos también deben aparecer.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code8">Copiar</button><pre class="code" id="code8"><code><span class="kw">SELECT</span> p.nombres <span class="kw">AS</span> persona, cu.nombre <span class="kw">AS</span> cuenta, m.descripcion, m.valor
+<span class="kw">FROM</span> persona <span class="kw">AS</span> p
+<span class="kw">LEFT JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">LEFT JOIN</span> movimiento <span class="kw">AS</span> m <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">ORDER BY</span> p.id_persona, m.fecha_ocurrencia;</code></pre></div>
+    <div class="res-scroll"><div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>cuenta</th><th>descripcion</th><th>valor</th></tr></thead><tbody><tr><td>Sofía</td><td>Ahorro para el viaje</td><td>NULL</td><td>NULL</td></tr><tr><td>Sofía</td><td>Ahorros de la casa</td><td>Salario de septiembre</td><td>4800000.00</td></tr><tr><td>Sofía</td><td>Ahorros de la casa</td><td>Domicilio</td><td>18000.00</td></tr><tr><td>Sofía</td><td>Efectivo</td><td>Tinto</td><td>4500.00</td></tr><tr><td>Sofía</td><td>Ahorros de la casa</td><td>Arriendo de octubre</td><td>1200000.00</td></tr><tr><td>Sofía</td><td>Ahorros de la casa</td><td>Mercado</td><td>320000.00</td></tr><tr><td>Sofía</td><td>Tarjeta del supermercado</td><td>Hotel</td><td>900000.00</td></tr><tr><td>Sofía</td><td>Tarjeta del supermercado</td><td>Tiquetes aéreos</td><td>640000.00</td></tr><tr><td>Sofía</td><td>Ahorros de la casa</td><td>Internet de octubre</td><td>95000.00</td></tr><tr><td>Sofía</td><td>Tarjeta del supermercado</td><td>Nevera</td><td>1800000.00</td></tr><tr><td>Sofía</td><td>Efectivo</td><td>Empanada</td><td>3500.00</td></tr><tr><td>Sofía</td><td>Billetera</td><td>Concentrado para la perra</td><td>85000.00</td></tr><tr><td>Sofía</td><td>Ahorros de la casa</td><td>Salario de octubre</td><td>4800000.00</td></tr><tr><td>Sofía</td><td>Ahorros de la casa</td><td>Mercado</td><td>280000.00</td></tr><tr><td>Sofía</td><td>Ahorros de la casa</td><td>Arriendo de noviembre</td><td>1200000.00</td></tr><tr><td>Sofía</td><td>Efectivo</td><td>Tinto</td><td>4500.00</td></tr><tr><td>Sofía</td><td>Tarjeta del supermercado</td><td>Almuerzo con la familia</td><td>120000.00</td></tr><tr><td>Sofía</td><td>Ahorros de la casa</td><td>Internet de noviembre</td><td>95000.00</td></tr><tr><td>Sofía</td><td>Efectivo</td><td>Cine</td><td>46000.00</td></tr><tr><td>Sofía</td><td>Efectivo</td><td>Galletas</td><td>6000.00</td></tr><tr><td>Andrés Felipe</td><td>Ahorros en dólares</td><td>NULL</td><td>NULL</td></tr><tr><td>Andrés Felipe</td><td>Cuenta de nómina</td><td>Venta de mochilas</td><td>450000.00</td></tr><tr><td>Andrés Felipe</td><td>Cuenta de nómina</td><td>Almuerzo</td><td>42000.00</td></tr><tr><td>Andrés Felipe</td><td>Cuenta de nómina</td><td>Honorarios de octubre</td><td>2600000.00</td></tr><tr><td>Andrés Felipe</td><td>Cuenta de nómina</td><td>Venta de mochilas</td><td>380000.00</td></tr><tr><td>Andrés Felipe</td><td>Cuenta de nómina</td><td>Mercado</td><td>210000.00</td></tr><tr><td>Andrés Felipe</td><td>Cuenta de nómina</td><td>Recarga de transporte</td><td>64000.00</td></tr><tr><td>Marta Lucía</td><td>Efectivo</td><td>NULL</td><td>NULL</td></tr></tbody></table></div></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>Las dos uniones son LEFT JOIN. Si la segunda fuera INNER JOIN, descartaría las filas que el primer LEFT JOIN conservó con NULL, y las personas sin movimientos desaparecerían.</div>
+
+  </section>
+
+  <section class="slide" data-id="p09" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>Ingresos y gastos resumidos</h2>
+    
+    <div class="pregunta">Separando ingresos y gastos: ¿cuántos movimientos hay, cuánto suman, cuál es el valor promedio, el más bajo y el más alto?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code9">Copiar</button><pre class="code" id="code9"><code><span class="kw">SELECT</span> c.naturaleza,
+       <span class="kw">COUNT</span>(*) <span class="kw">AS</span> cantidad,
+       <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total,
+       <span class="kw">ROUND</span>(<span class="kw">AVG</span>(m.valor), 0) <span class="kw">AS</span> promedio,
+       <span class="kw">MIN</span>(m.valor) <span class="kw">AS</span> minimo,
+       <span class="kw">MAX</span>(m.valor) <span class="kw">AS</span> maximo
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">GROUP BY</span> c.naturaleza;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>naturaleza</th><th>cantidad</th><th>total</th><th>promedio</th><th>minimo</th><th>maximo</th></tr></thead><tbody><tr><td>ingreso</td><td>5</td><td>13030000.00</td><td>2606000</td><td>380000.00</td><td>4800000.00</td></tr><tr><td>gasto</td><td>20</td><td>7133500.00</td><td>356675</td><td>3500.00</td><td>1800000.00</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>ROUND deja el promedio sin decimales para que sea más fácil de leer. Los movimientos de la cuenta en dólares quedan sumados con los de pesos; para separarlos habría que agrupar también por moneda.</div>
+
+  </section>
+
+  <section class="slide" data-id="p10" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>El gasto por categoría</h2>
+    
+    <div class="pregunta">¿Cuánto se ha gastado en cada categoría? Quiero verlas de la que tiene más gasto a la que tiene menos.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code10">Copiar</button><pre class="code" id="code10"><code><span class="kw">SELECT</span> c.nombre <span class="kw">AS</span> categoria, <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total_gastado
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+<span class="kw">GROUP BY</span> c.id_categoria, c.nombre
+<span class="kw">ORDER BY</span> total_gastado <span class="kw">DESC</span>;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>categoria</th><th>total_gastado</th></tr></thead><tbody><tr><td>Vivienda</td><td>2400000.00</td></tr><tr><td>Hogar</td><td>1800000.00</td></tr><tr><td>Entretenimiento</td><td>946000.00</td></tr><tr><td>Mercado</td><td>810000.00</td></tr><tr><td>Transporte</td><td>704000.00</td></tr><tr><td>Servicios públicos</td><td>190000.00</td></tr><tr><td>Restaurantes</td><td>180000.00</td></tr><tr><td>Mascotas</td><td>85000.00</td></tr><tr><td>Cafetería</td><td>18500.00</td></tr></tbody></table></div>
+    
+
+  </section>
+
+  <section class="slide" data-id="p11" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>Lo que recibió y gastó cada persona</h2>
+    
+    <div class="pregunta">¿Cuánto ha recibido y cuánto ha gastado cada persona?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code11">Copiar</button><pre class="code" id="code11"><code><span class="kw">SELECT</span> p.nombres <span class="kw">AS</span> persona, c.naturaleza, <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">INNER JOIN</span> persona <span class="kw">AS</span> p <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">GROUP BY</span> p.id_persona, p.nombres, c.naturaleza
+<span class="kw">ORDER BY</span> p.id_persona, c.naturaleza;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>naturaleza</th><th>total</th></tr></thead><tbody><tr><td>Sofía</td><td>gasto</td><td>6817500.00</td></tr><tr><td>Sofía</td><td>ingreso</td><td>9600000.00</td></tr><tr><td>Andrés Felipe</td><td>gasto</td><td>316000.00</td></tr><tr><td>Andrés Felipe</td><td>ingreso</td><td>3430000.00</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>Agrupar por dos columnas produce una fila por cada combinación de persona y naturaleza.</div>
+
+  </section>
+
+  <section class="slide" data-id="p12" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>Los movimientos por cuenta, con los ceros</h2>
+    
+    <div class="pregunta">¿Cuántos movimientos tiene cada cuenta? Las cuentas sin movimientos deben aparecer con cero.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code12">Copiar</button><pre class="code" id="code12"><code><span class="kw">SELECT</span> cu.nombre <span class="kw">AS</span> cuenta, <span class="kw">COUNT</span>(m.id_movimiento) <span class="kw">AS</span> movimientos
+<span class="kw">FROM</span> cuenta <span class="kw">AS</span> cu
+<span class="kw">LEFT JOIN</span> movimiento <span class="kw">AS</span> m <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">GROUP BY</span> cu.id_cuenta, cu.nombre
+<span class="kw">ORDER BY</span> movimientos <span class="kw">DESC</span>;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>cuenta</th><th>movimientos</th></tr></thead><tbody><tr><td>Ahorros de la casa</td><td>9</td></tr><tr><td>Cuenta de nómina</td><td>6</td></tr><tr><td>Efectivo</td><td>5</td></tr><tr><td>Tarjeta del supermercado</td><td>4</td></tr><tr><td>Billetera</td><td>1</td></tr><tr><td>Ahorro para el viaje</td><td>0</td></tr><tr><td>Ahorros en dólares</td><td>0</td></tr><tr><td>Efectivo</td><td>0</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>COUNT(m.id_movimiento) cuenta solo los valores que no son NULL, por eso las cuentas sin movimientos quedan en cero. Con COUNT(*) quedarían en uno.</div>
+
+  </section>
+
+  <section class="slide" data-id="p13" data-section="Resumir">
+    <p class="eyebrow">Resumir</p>
+    <h2>Las categorías con más gasto</h2>
+    
+    <div class="pregunta">¿En qué categorías el gasto total supera los 300.000 pesos? Pueden cambiar el valor de acuerdo con sus datos.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code13">Copiar</button><pre class="code" id="code13"><code><span class="kw">SELECT</span> c.nombre <span class="kw">AS</span> categoria, <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total_gastado
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+<span class="kw">GROUP BY</span> c.id_categoria, c.nombre
+<span class="kw">HAVING</span> <span class="kw">SUM</span>(m.valor) &gt; 300000
+<span class="kw">ORDER BY</span> total_gastado <span class="kw">DESC</span>;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>categoria</th><th>total_gastado</th></tr></thead><tbody><tr><td>Vivienda</td><td>2400000.00</td></tr><tr><td>Hogar</td><td>1800000.00</td></tr><tr><td>Entretenimiento</td><td>946000.00</td></tr><tr><td>Mercado</td><td>810000.00</td></tr><tr><td>Transporte</td><td>704000.00</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>WHERE filtra los movimientos antes de agrupar y HAVING filtra los grupos después de sumar.</div>
+
+  </section>
+
+  <section class="slide" data-id="p14" data-section="Por mes">
+    <p class="eyebrow">Por mes</p>
+    <h2>El gasto de cada mes</h2>
+    
+    <div class="pregunta">¿Cuánto se gastó en cada mes?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code14">Copiar</button><pre class="code" id="code14"><code><span class="kw">SELECT</span> <span class="kw">DATE_FORMAT</span>(m.fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>) <span class="kw">AS</span> mes,
+       <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total_gastado
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+<span class="kw">GROUP BY</span> <span class="kw">DATE_FORMAT</span>(m.fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>)
+<span class="kw">ORDER BY</span> mes;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>mes</th><th>total_gastado</th></tr></thead><tbody><tr><td>2026-10</td><td>5108000.00</td></tr><tr><td>2026-11</td><td>2025500.00</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>Con el año y el mes en una sola columna, los meses de años distintos quedan separados y se ordenan bien.</div>
+
+  </section>
+
+  <section class="slide" data-id="p15" data-section="Por mes">
+    <p class="eyebrow">Por mes</p>
+    <h2>El gasto de cada persona por mes</h2>
+    
+    <div class="pregunta">Para cada persona quiero ver cuánto gastó en cada mes, en orden cronológico.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code15">Copiar</button><pre class="code" id="code15"><code><span class="kw">SELECT</span> p.nombres <span class="kw">AS</span> persona,
+       <span class="kw">DATE_FORMAT</span>(m.fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>) <span class="kw">AS</span> mes,
+       <span class="kw">COUNT</span>(*) <span class="kw">AS</span> gastos,
+       <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total_gastado
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">INNER JOIN</span> persona <span class="kw">AS</span> p <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+<span class="kw">GROUP BY</span> p.id_persona, p.nombres, <span class="kw">DATE_FORMAT</span>(m.fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>)
+<span class="kw">ORDER BY</span> p.id_persona, mes;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>mes</th><th>gastos</th><th>total_gastado</th></tr></thead><tbody><tr><td>Sofía</td><td>2026-10</td><td>10</td><td>5066000.00</td></tr><tr><td>Sofía</td><td>2026-11</td><td>7</td><td>1751500.00</td></tr><tr><td>Andrés Felipe</td><td>2026-10</td><td>1</td><td>42000.00</td></tr><tr><td>Andrés Felipe</td><td>2026-11</td><td>2</td><td>274000.00</td></tr></tbody></table></div>
+    
+
+  </section>
+
+  <section class="slide" data-id="p16" data-section="Por mes">
+    <p class="eyebrow">Por mes</p>
+    <h2>Los movimientos registrados tarde</h2>
+    
+    <div class="pregunta">¿Qué movimientos se registraron uno o más días después de la fecha en que ocurrieron, y cuántos días después?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code16">Copiar</button><pre class="code" id="code16"><code><span class="kw">SELECT</span> descripcion, fecha_ocurrencia, fecha_registro,
+       <span class="kw">DATEDIFF</span>(fecha_registro, fecha_ocurrencia) <span class="kw">AS</span> dias_despues
+<span class="kw">FROM</span> movimiento
+<span class="kw">WHERE</span> <span class="kw">DATEDIFF</span>(fecha_registro, fecha_ocurrencia) &gt;= 1
+<span class="kw">ORDER BY</span> dias_despues <span class="kw">DESC</span>;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>descripcion</th><th>fecha_ocurrencia</th><th>fecha_registro</th><th>dias_despues</th></tr></thead><tbody><tr><td>Tinto</td><td>2026-11-07</td><td>2026-11-09 20:00:00</td><td>2</td></tr><tr><td>Galletas</td><td>2026-11-20</td><td>2026-11-22 08:15:00</td><td>2</td></tr><tr><td>Tinto</td><td>2026-10-03</td><td>2026-10-04 08:00:00</td><td>1</td></tr><tr><td>Recarga de transporte</td><td>2026-11-22</td><td>2026-11-23 07:00:00</td><td>1</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>DATEDIFF compara solo las fechas, sin la hora, así que un registro hecho el mismo día da cero.</div>
+
+  </section>
+
+  <section class="slide" data-id="p17" data-section="Comparar">
+    <p class="eyebrow">Comparar</p>
+    <h2>Los gastos por encima del promedio</h2>
+    
+    <div class="pregunta">¿Qué gastos tienen un valor mayor que el promedio de todos los gastos?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code17">Copiar</button><pre class="code" id="code17"><code><span class="kw">SELECT</span> m.descripcion, m.valor
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+  <span class="kw">AND</span> m.valor &gt; (<span class="kw">SELECT</span> <span class="kw">AVG</span>(m2.valor)
+                 <span class="kw">FROM</span> movimiento <span class="kw">AS</span> m2
+                 <span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c2 <span class="kw">ON</span> m2.id_categoria = c2.id_categoria
+                 <span class="kw">WHERE</span> c2.naturaleza = <span class="st">&#x27;gasto&#x27;</span>)
+<span class="kw">ORDER BY</span> m.valor <span class="kw">DESC</span>;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>descripcion</th><th>valor</th></tr></thead><tbody><tr><td>Nevera</td><td>1800000.00</td></tr><tr><td>Arriendo de octubre</td><td>1200000.00</td></tr><tr><td>Arriendo de noviembre</td><td>1200000.00</td></tr><tr><td>Hotel</td><td>900000.00</td></tr><tr><td>Tiquetes aéreos</td><td>640000.00</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>La subconsulta calcula un solo valor, el promedio de los gastos, y la consulta principal lo usa como si fuera un número escrito en el WHERE.</div>
+
+  </section>
+
+  <section class="slide" data-id="p18" data-section="Comparar">
+    <p class="eyebrow">Comparar</p>
+    <h2>Las personas con tarjeta de crédito</h2>
+    
+    <div class="pregunta">¿Qué personas tienen al menos una tarjeta de crédito?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code18">Copiar</button><pre class="code" id="code18"><code><span class="kw">SELECT</span> nombres, apellidos
+<span class="kw">FROM</span> persona
+<span class="kw">WHERE</span> id_persona <span class="kw">IN</span> (<span class="kw">SELECT</span> cu.id_persona
+                     <span class="kw">FROM</span> cuenta <span class="kw">AS</span> cu
+                     <span class="kw">INNER JOIN</span> tipo_cuenta <span class="kw">AS</span> tc <span class="kw">ON</span> cu.id_tipo_cuenta = tc.id_tipo_cuenta
+                     <span class="kw">WHERE</span> tc.nombre = <span class="st">&#x27;tarjeta de crédito&#x27;</span>);</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>nombres</th><th>apellidos</th></tr></thead><tbody><tr><td>Sofía</td><td>Ramírez Gómez</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>Con un INNER JOIN la persona aparecería una vez por cada tarjeta. Con IN aparece una sola vez.</div>
+
+  </section>
+
+  <section class="slide" data-id="p19" data-section="Comparar">
+    <p class="eyebrow">Comparar</p>
+    <h2>Las categorías sin usar</h2>
+    
+    <div class="pregunta">¿Qué categorías de gasto no se han usado nunca en un movimiento?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code19">Copiar</button><pre class="code" id="code19"><code><span class="kw">SELECT</span> nombre
+<span class="kw">FROM</span> categoria
+<span class="kw">WHERE</span> naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+  <span class="kw">AND</span> id_categoria <span class="kw">NOT IN</span> (<span class="kw">SELECT</span> id_categoria <span class="kw">FROM</span> movimiento);</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>nombre</th></tr></thead><tbody><tr><td>Alimentación</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>Funciona porque id_categoria es NOT NULL en movimiento. Si la subconsulta devolviera algún NULL, NOT IN no devolvería ninguna fila; en ese caso conviene NOT EXISTS o un LEFT JOIN con IS NULL.</div>
+
+  </section>
+
+  <section class="slide" data-id="p20" data-section="Comparar">
+    <p class="eyebrow">Comparar</p>
+    <h2>El gasto mensual promedio</h2>
+    
+    <div class="pregunta">¿Cuál es el gasto mensual promedio de cada persona?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code20">Copiar</button><pre class="code" id="code20"><code><span class="kw">SELECT</span> t.persona, <span class="kw">ROUND</span>(<span class="kw">AVG</span>(t.total_mes), 0) <span class="kw">AS</span> gasto_mensual_promedio
+<span class="kw">FROM</span> (<span class="kw">SELECT</span> p.nombres <span class="kw">AS</span> persona,
+             <span class="kw">DATE_FORMAT</span>(m.fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>) <span class="kw">AS</span> mes,
+             <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total_mes
+      <span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+      <span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+      <span class="kw">INNER JOIN</span> persona <span class="kw">AS</span> p <span class="kw">ON</span> cu.id_persona = p.id_persona
+      <span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+      <span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+      <span class="kw">GROUP BY</span> p.id_persona, p.nombres, mes) <span class="kw">AS</span> t
+<span class="kw">GROUP BY</span> t.persona;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>gasto_mensual_promedio</th></tr></thead><tbody><tr><td>Sofía</td><td>3408750</td></tr><tr><td>Andrés Felipe</td><td>158000</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>Primero la subconsulta del FROM calcula el total de cada persona en cada mes, y después la consulta principal saca el promedio de esos totales. El promedio solo tiene en cuenta los meses en que la persona tuvo gastos.</div>
+
+  </section>
+
+  <section class="slide" data-id="p21" data-section="Guardar consultas">
+    <p class="eyebrow">Guardar consultas</p>
+    <h2>La vista del detalle de los movimientos</h2>
+    
+    <div class="pregunta">Quiero tener a la mano el detalle de los movimientos, con la persona, la cuenta, la categoría y su naturaleza, sin escribir cada vez todas las uniones. Con esa vista quiero saber cuánto gastó cada persona en octubre de 2026.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code21">Copiar</button><pre class="code" id="code21"><code><span class="kw">CREATE OR REPLACE VIEW</span> v_detalle_movimiento <span class="kw">AS</span>
+<span class="kw">SELECT</span> m.id_movimiento, m.fecha_ocurrencia, m.descripcion, m.valor,
+       p.id_persona, p.nombres <span class="kw">AS</span> persona,
+       cu.nombre <span class="kw">AS</span> cuenta, cu.codigo_moneda <span class="kw">AS</span> moneda,
+       c.nombre <span class="kw">AS</span> categoria, c.naturaleza
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">INNER JOIN</span> persona <span class="kw">AS</span> p <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria;
+
+<span class="kw">SELECT</span> persona, <span class="kw">SUM</span>(valor) <span class="kw">AS</span> gasto_octubre
+<span class="kw">FROM</span> v_detalle_movimiento
+<span class="kw">WHERE</span> naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+  <span class="kw">AND</span> fecha_ocurrencia <span class="kw">BETWEEN</span> <span class="st">&#x27;2026-10-01&#x27;</span> <span class="kw">AND</span> <span class="st">&#x27;2026-10-31&#x27;</span>
+<span class="kw">GROUP BY</span> id_persona, persona;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>gasto_octubre</th></tr></thead><tbody><tr><td>Sofía</td><td>5066000.00</td></tr><tr><td>Andrés Felipe</td><td>42000.00</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>La vista guarda la consulta, no los datos: cada vez que se consulta, MySQL vuelve a ejecutar las uniones con los datos del momento.</div>
+
+  </section>
+
+  <section class="slide" data-id="p22" data-section="Guardar consultas">
+    <p class="eyebrow">Guardar consultas</p>
+    <h2>La vista del resumen mensual</h2>
+    
+    <div class="pregunta">Quiero otra vista con el resumen mensual de cada persona: el mes, el total de ingresos y el total de gastos. Con ella quiero ver los meses en que una persona gastó más de lo que recibió.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code22">Copiar</button><pre class="code" id="code22"><code><span class="kw">CREATE OR REPLACE VIEW</span> v_resumen_mensual <span class="kw">AS</span>
+<span class="kw">SELECT</span> id_persona, persona,
+       <span class="kw">DATE_FORMAT</span>(fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>) <span class="kw">AS</span> mes,
+       naturaleza, <span class="kw">SUM</span>(valor) <span class="kw">AS</span> total
+<span class="kw">FROM</span> v_detalle_movimiento
+<span class="kw">GROUP BY</span> id_persona, persona, <span class="kw">DATE_FORMAT</span>(fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>), naturaleza;
+
+<span class="kw">SELECT</span> g.persona, g.mes, g.total <span class="kw">AS</span> gastos, i.total <span class="kw">AS</span> ingresos
+<span class="kw">FROM</span> v_resumen_mensual <span class="kw">AS</span> g
+<span class="kw">LEFT JOIN</span> v_resumen_mensual <span class="kw">AS</span> i
+  <span class="kw">ON</span> i.id_persona = g.id_persona <span class="kw">AND</span> i.mes = g.mes <span class="kw">AND</span> i.naturaleza = <span class="st">&#x27;ingreso&#x27;</span>
+<span class="kw">WHERE</span> g.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+  <span class="kw">AND</span> (i.total <span class="kw">IS</span> <span class="kw">NULL</span> <span class="kw">OR</span> g.total &gt; i.total)
+<span class="kw">ORDER BY</span> g.persona, g.mes;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>mes</th><th>gastos</th><th>ingresos</th></tr></thead><tbody><tr><td>Sofía</td><td>2026-10</td><td>5066000.00</td><td>4800000.00</td></tr><tr><td>Sofía</td><td>2026-11</td><td>1751500.00</td><td>NULL</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>Una vista se puede construir sobre otra. La vista del resumen se une consigo misma: g toma las filas de gasto e i las de ingreso del mismo mes. El LEFT JOIN conserva los meses con gastos y sin ingresos.</div>
+
+  </section>
+
+  <section class="slide" data-id="p23" data-section="Guardar consultas">
+    <p class="eyebrow">Guardar consultas</p>
+    <h2>Octubre y noviembre comparados</h2>
+    
+    <div class="pregunta">Quiero comparar octubre y noviembre de 2026: una sola lista con las categorías que tuvieron movimientos en alguno de los dos meses y el total de cada mes, incluidas las que solo tuvieron movimientos en uno de ellos.<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code23">Copiar</button><pre class="code" id="code23"><code><span class="kw">SELECT</span> o.categoria, o.total <span class="kw">AS</span> octubre, n.total <span class="kw">AS</span> noviembre
+<span class="kw">FROM</span> (<span class="kw">SELECT</span> categoria, <span class="kw">SUM</span>(valor) <span class="kw">AS</span> total <span class="kw">FROM</span> v_detalle_movimiento
+      <span class="kw">WHERE</span> fecha_ocurrencia <span class="kw">BETWEEN</span> <span class="st">&#x27;2026-10-01&#x27;</span> <span class="kw">AND</span> <span class="st">&#x27;2026-10-31&#x27;</span>
+      <span class="kw">GROUP BY</span> categoria) <span class="kw">AS</span> o
+<span class="kw">LEFT JOIN</span> (<span class="kw">SELECT</span> categoria, <span class="kw">SUM</span>(valor) <span class="kw">AS</span> total <span class="kw">FROM</span> v_detalle_movimiento
+           <span class="kw">WHERE</span> fecha_ocurrencia <span class="kw">BETWEEN</span> <span class="st">&#x27;2026-11-01&#x27;</span> <span class="kw">AND</span> <span class="st">&#x27;2026-11-30&#x27;</span>
+           <span class="kw">GROUP BY</span> categoria) <span class="kw">AS</span> n <span class="kw">ON</span> o.categoria = n.categoria
+<span class="kw">UNION</span>
+<span class="kw">SELECT</span> n.categoria, o.total, n.total
+<span class="kw">FROM</span> (<span class="kw">SELECT</span> categoria, <span class="kw">SUM</span>(valor) <span class="kw">AS</span> total <span class="kw">FROM</span> v_detalle_movimiento
+      <span class="kw">WHERE</span> fecha_ocurrencia <span class="kw">BETWEEN</span> <span class="st">&#x27;2026-10-01&#x27;</span> <span class="kw">AND</span> <span class="st">&#x27;2026-10-31&#x27;</span>
+      <span class="kw">GROUP BY</span> categoria) <span class="kw">AS</span> o
+<span class="kw">RIGHT JOIN</span> (<span class="kw">SELECT</span> categoria, <span class="kw">SUM</span>(valor) <span class="kw">AS</span> total <span class="kw">FROM</span> v_detalle_movimiento
+            <span class="kw">WHERE</span> fecha_ocurrencia <span class="kw">BETWEEN</span> <span class="st">&#x27;2026-11-01&#x27;</span> <span class="kw">AND</span> <span class="st">&#x27;2026-11-30&#x27;</span>
+            <span class="kw">GROUP BY</span> categoria) <span class="kw">AS</span> n <span class="kw">ON</span> o.categoria = n.categoria;</code></pre></div>
+    <div class="res-scroll"><div class="table-wrap"><table class="datos resultado"><thead><tr><th>categoria</th><th>octubre</th><th>noviembre</th></tr></thead><tbody><tr><td>Vivienda</td><td>1200000.00</td><td>1200000.00</td></tr><tr><td>Restaurantes</td><td>60000.00</td><td>120000.00</td></tr><tr><td>Cafetería</td><td>8000.00</td><td>10500.00</td></tr><tr><td>Mercado</td><td>320000.00</td><td>490000.00</td></tr><tr><td>Servicios públicos</td><td>95000.00</td><td>95000.00</td></tr><tr><td>Transporte</td><td>640000.00</td><td>64000.00</td></tr><tr><td>Entretenimiento</td><td>900000.00</td><td>46000.00</td></tr><tr><td>Hogar</td><td>1800000.00</td><td>NULL</td></tr><tr><td>Mascotas</td><td>85000.00</td><td>NULL</td></tr><tr><td>Venta de artesanías</td><td>450000.00</td><td>380000.00</td></tr><tr><td>Salario</td><td>4800000.00</td><td>NULL</td></tr><tr><td>Honorarios</td><td>NULL</td><td>2600000.00</td></tr></tbody></table></div></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>Es un FULL OUTER JOIN entre dos tablas derivadas, una por mes, construidas con la vista de detalle de los movimientos. La columna del mes en que la categoría no tuvo movimientos queda en NULL.</div>
+
+  </section>
+
+  <section class="slide" data-id="r01" data-section="El reto">
+    <p class="eyebrow">El reto</p>
+    <h2>Reto: los gastos hormiga</h2>
+    
+    <div class="pregunta">Un gasto hormiga es un gasto con un valor menor o igual al tope que definió la persona. ¿Cuántos gastos hormiga tuvo cada persona en cada mes, y cuánto sumaron?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code24">Copiar</button><pre class="code" id="code24"><code><span class="kw">SELECT</span> p.nombres <span class="kw">AS</span> persona, p.tope_gasto_hormiga <span class="kw">AS</span> tope,
+       <span class="kw">DATE_FORMAT</span>(m.fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>) <span class="kw">AS</span> mes,
+       <span class="kw">COUNT</span>(*) <span class="kw">AS</span> gastos_hormiga, <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> cuenta <span class="kw">AS</span> cu <span class="kw">ON</span> m.id_cuenta = cu.id_cuenta
+<span class="kw">INNER JOIN</span> persona <span class="kw">AS</span> p <span class="kw">ON</span> cu.id_persona = p.id_persona
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+  <span class="kw">AND</span> m.valor &lt;= p.tope_gasto_hormiga
+<span class="kw">GROUP BY</span> p.id_persona, p.nombres, p.tope_gasto_hormiga, <span class="kw">DATE_FORMAT</span>(m.fecha_ocurrencia, <span class="st">&#x27;%Y-%m&#x27;</span>)
+<span class="kw">ORDER BY</span> p.id_persona, mes;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>tope</th><th>mes</th><th>gastos_hormiga</th><th>total</th></tr></thead><tbody><tr><td>Sofía</td><td>15000.00</td><td>2026-10</td><td>2</td><td>8000.00</td></tr><tr><td>Sofía</td><td>15000.00</td><td>2026-11</td><td>2</td><td>10500.00</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>La condición compara dos columnas de tablas distintas. Las personas sin tope quedan por fuera, porque una comparación con NULL nunca es verdadera.</div>
+
+  </section>
+
+  <section class="slide" data-id="r02" data-section="El reto">
+    <p class="eyebrow">El reto</p>
+    <h2>Reto: el gasto por categoría principal</h2>
+    
+    <div class="pregunta">¿Cuánto se gastó en cada categoría principal, sumando lo que se gastó en sus subcategorías?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code25">Copiar</button><pre class="code" id="code25"><code><span class="kw">SELECT</span> <span class="kw">COALESCE</span>(padre.nombre, c.nombre) <span class="kw">AS</span> categoria_principal,
+       <span class="kw">SUM</span>(m.valor) <span class="kw">AS</span> total_gastado
+<span class="kw">FROM</span> movimiento <span class="kw">AS</span> m
+<span class="kw">INNER JOIN</span> categoria <span class="kw">AS</span> c <span class="kw">ON</span> m.id_categoria = c.id_categoria
+<span class="kw">LEFT JOIN</span> categoria <span class="kw">AS</span> padre <span class="kw">ON</span> c.id_categoria_padre = padre.id_categoria
+<span class="kw">WHERE</span> c.naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+<span class="kw">GROUP BY</span> <span class="kw">COALESCE</span>(padre.nombre, c.nombre)
+<span class="kw">ORDER BY</span> total_gastado <span class="kw">DESC</span>;</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>categoria_principal</th><th>total_gastado</th></tr></thead><tbody><tr><td>Vivienda</td><td>2590000.00</td></tr><tr><td>Hogar</td><td>1800000.00</td></tr><tr><td>Alimentación</td><td>1008500.00</td></tr><tr><td>Entretenimiento</td><td>946000.00</td></tr><tr><td>Transporte</td><td>704000.00</td></tr><tr><td>Mascotas</td><td>85000.00</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>COALESCE devuelve el primer valor que no es NULL: el nombre de la categoría principal si la categoría es una subcategoría, y su propio nombre si es principal.</div>
+
+  </section>
+
+  <section class="slide" data-id="r04" data-section="El reto">
+    <p class="eyebrow">El reto</p>
+    <h2>Reto: por encima del promedio de octubre</h2>
+    
+    <div class="pregunta">¿Qué personas gastaron en octubre de 2026 más que el promedio de gasto de octubre de todas las personas?<small>Catalina</small></div>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code26">Copiar</button><pre class="code" id="code26"><code><span class="kw">SELECT</span> persona, <span class="kw">SUM</span>(valor) <span class="kw">AS</span> gasto_octubre
+<span class="kw">FROM</span> v_detalle_movimiento
+<span class="kw">WHERE</span> naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+  <span class="kw">AND</span> fecha_ocurrencia <span class="kw">BETWEEN</span> <span class="st">&#x27;2026-10-01&#x27;</span> <span class="kw">AND</span> <span class="st">&#x27;2026-10-31&#x27;</span>
+<span class="kw">GROUP BY</span> id_persona, persona
+<span class="kw">HAVING</span> <span class="kw">SUM</span>(valor) &gt; (<span class="kw">SELECT</span> <span class="kw">AVG</span>(t.total)
+                     <span class="kw">FROM</span> (<span class="kw">SELECT</span> <span class="kw">SUM</span>(valor) <span class="kw">AS</span> total
+                           <span class="kw">FROM</span> v_detalle_movimiento
+                           <span class="kw">WHERE</span> naturaleza = <span class="st">&#x27;gasto&#x27;</span>
+                             <span class="kw">AND</span> fecha_ocurrencia <span class="kw">BETWEEN</span> <span class="st">&#x27;2026-10-01&#x27;</span> <span class="kw">AND</span> <span class="st">&#x27;2026-10-31&#x27;</span>
+                           <span class="kw">GROUP BY</span> id_persona) <span class="kw">AS</span> t);</code></pre></div>
+    <div class="table-wrap"><table class="datos resultado"><thead><tr><th>persona</th><th>gasto_octubre</th></tr></thead><tbody><tr><td>Sofía</td><td>5066000.00</td></tr></tbody></table></div>
+    <div class="nota-julian"><b>La decisión de Julián</b>La subconsulta va en el HAVING porque compara el total de cada grupo. Adentro hay otra subconsulta en el FROM, que calcula el total de octubre de cada persona.</div>
+
+  </section>
+
+  <section class="slide" data-id="cierre" data-section="Cierre">
+    <p class="eyebrow">Cierre</p>
+    <h2>Para continuar</h2>
+    
+    <p>Si al comparar encuentran una diferencia, ejecuten su consulta y la de Julián sobre los mismos datos: si producen el mismo resultado, las dos son válidas, y si no, la diferencia muestra qué parte de la consulta revisar.</p>
+    <p>Las consultas de la tercera entrega se construyen con estas mismas técnicas sobre el modelo de su plataforma de eventos y networking.</p>
+    <p>Quedo atenta a sus preguntas.</p>
+<div class="sign"><span class="avatar">DA</span><div><small>Saludos,</small><b>Diana Angélica</b></div></div>
+  </section>
+
+</main>
+
+<nav class="controls" aria-label="Navegación de la solución">
+  <div class="controls-inner">
+    <button type="button" id="prev">Anterior</button>
+    <div class="dots" id="dots"></div>
+    <button type="button" class="primary" id="next">Siguiente</button>
+  </div>
+</nav>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var bar = document.getElementById('bar');
+  var dots = document.getElementById('dots');
+  var sectionName = document.getElementById('sectionName');
+  var current = 0;
+  var KEY = 'solucion-consultas-diapositiva';
+  var store = {
+    get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set: function(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  };
+  slides.forEach(function(s, i){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', s.querySelector('h1,h2').textContent);
+    b.addEventListener('click', function(){ go(i, true); });
+    dots.appendChild(b);
+  });
+  function go(i, focus){
+    if (i < 0 || i >= slides.length) return;
+    current = i;
+    slides.forEach(function(s, j){ s.hidden = j !== i; });
+    Array.prototype.forEach.call(dots.children, function(d, j){
+      d.classList.toggle('on', j === i);
+      d.classList.toggle('done', j < i);
+      if (j === i) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+    });
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    sectionName.textContent = slides[i].getAttribute('data-section');
+    var id = slides[i].getAttribute('data-id');
+    if (location.hash !== '#' + id) { try { history.replaceState(null, '', '#' + id); } catch(e){ location.hash = id; } }
+    store.set(KEY, id);
+    window.scrollTo(0, 0);
+    if (focus) { var h = slides[i].querySelector('h1,h2'); h.setAttribute('tabindex','-1'); h.focus({preventScroll:true}); }
+  }
+  function indexOf(id){
+    for (var i = 0; i < slides.length; i++) if (slides[i].getAttribute('data-id') === id) return i;
+    return -1;
+  }
+  prev.addEventListener('click', function(){ go(current - 1, true); });
+  next.addEventListener('click', function(){ go(current + 1, true); });
+  document.addEventListener('keydown', function(e){
+    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
+    if (e.key === 'ArrowRight') go(current + 1, true);
+    if (e.key === 'ArrowLeft') go(current - 1, true);
+  });
+  window.addEventListener('hashchange', function(){
+    var i = indexOf(location.hash.slice(1));
+    if (i >= 0 && i !== current) go(i, false);
+  });
+  var start = indexOf(location.hash.slice(1));
+  if (start < 0) start = indexOf(store.get(KEY) || '');
+  go(start < 0 ? 0 : start, false);
+
+  var status = document.getElementById('copyStatus');
+  var tpl = document.getElementById('plantilla');
+  (document.getElementById('copyTemplate') || document.createElement('i')).addEventListener('click', function(){
+    var html = tpl.innerHTML, text = tpl.innerText;
+    function done(){ status.textContent = 'Formato copiado. Péguenlo en su documento.'; }
+    function fallback(){
+      var r = document.createRange(); r.selectNodeContents(tpl);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      var ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+      if (ok) { sel.removeAllRanges(); done(); }
+      else { status.textContent = 'El formato quedó seleccionado; cópienlo con Ctrl+C o Cmd+C.'; }
+    }
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        var item = new ClipboardItem({
+          'text/html': new Blob([html], {type:'text/html'}),
+          'text/plain': new Blob([text], {type:'text/plain'})
+        });
+        navigator.clipboard.write([item]).then(done, fallback);
+      } else { fallback(); }
+    } catch(e){ fallback(); }
+  });
+})();
+</script>
+
+<script>
+(function(){
+  document.querySelectorAll('.copy[data-copy]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var t = document.getElementById(b.getAttribute('data-copy')).innerText;
+      function ok(){ var o = b.textContent; b.textContent = 'Copiado'; setTimeout(function(){ b.textContent = o; }, 1500); }
+      try {
+        if (navigator.clipboard) { navigator.clipboard.writeText(t).then(ok, function(){ sel(); }); } else { sel(); }
+      } catch(e){ sel(); }
+      function sel(){ var r = document.createRange(); r.selectNodeContents(document.getElementById(b.getAttribute('data-copy'))); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Seleccionado: Ctrl+C'; }
+    });
+  });
+})();
+</script>
+</body>
+</html>

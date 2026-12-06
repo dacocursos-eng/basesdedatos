@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Taller de consultas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+/* Diapositivas de sesión con la misma identidad del taller: tarjeta amplia por paso, barra de avance y navegación fija. */
+:root{
+  --bg:#eef2f6;
+  --surface:#ffffff;
+  --surface-2:#f4f7fa;
+  --ink:#24303d;
+  --muted:#5b6878;
+  --line:#c9d7e4;
+  --accent:#236fa1;
+  --accent-ink:#ffffff;
+  --accent-soft:#e3eef7;
+  --slate:#475577;
+  --ok:#24804f;
+  --ok-soft:#e5f3ea;
+  --warn:#a3501c;
+  --warn-soft:#f8ece3;
+  --font-display:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-body:"Source Sans 3", "Segoe UI", Arial, sans-serif;
+  --step--1:0.9rem;
+  --step-0:1.06rem;
+  --step-1:1.25rem;
+  --step-2:1.6rem;
+  --step-3:2.15rem;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121a23; --surface:#1a2430; --surface-2:#212d3b; --ink:#e3e9f0; --muted:#a3b0bf;
+    --line:#33475c; --accent:#6aaee0; --accent-ink:#0c1620; --accent-soft:#1d3347; --slate:#b4c0d9;
+    --ok:#6cc595; --ok-soft:#173326; --warn:#e6a073; --warn-soft:#3a2518; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121a23; --surface:#1a2430; --surface-2:#212d3b; --ink:#e3e9f0; --muted:#a3b0bf;
+  --line:#33475c; --accent:#6aaee0; --accent-ink:#0c1620; --accent-soft:#1d3347; --slate:#b4c0d9;
+  --ok:#6cc595; --ok-soft:#173326; --warn:#e6a073; --warn-soft:#3a2518; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font-body); font-size:var(--step-0); line-height:1.65;
+  display:flex; flex-direction:column;
+}
+.top{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:5; background:var(--bg);
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); padding-block:12px 8px;
+}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg)}
+.top-inner{max-width:62rem; margin:0 auto; display:flex; flex-direction:column; gap:8px}
+.top-row{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap}
+.course{font-size:var(--step--1); color:var(--muted); letter-spacing:.06em; text-transform:uppercase; font-weight:600}
+.section-name{font-size:var(--step--1); color:var(--accent); font-weight:700}
+.bar{height:6px; background:var(--line); border-radius:99px; overflow:hidden}
+.bar span{display:block; height:100%; width:0; background:var(--accent); transition:width .3s ease}
+main{
+  flex:1; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); padding-block:8px 24px;
+}
+.slide{
+  max-width:62rem; margin:0 auto; background:var(--surface); border:1px solid var(--line); border-radius:14px;
+  padding:clamp(22px,4vw,44px); display:flex; flex-direction:column; gap:16px;
+}
+.slide[hidden]{display:none!important}
+.eyebrow{font-size:var(--step--1); letter-spacing:.08em; text-transform:uppercase; color:var(--slate); font-weight:700; margin:0}
+h1,h2,h3{font-family:var(--font-display); color:var(--ink); text-wrap:balance; margin:0; line-height:1.2}
+h1{font-size:var(--step-3); color:var(--accent)}
+h2{font-size:var(--step-2)}
+h3{font-size:var(--step-1); color:var(--slate)}
+p{margin:0; max-width:68ch}
+.lead{font-size:var(--step-1); color:var(--muted); max-width:52ch}
+ul{margin:0; padding-left:1.3em; display:flex; flex-direction:column; gap:8px; max-width:68ch}
+strong{color:var(--ink)}
+.cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:16px}
+.cols > *{min-width:0}
+.panel{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:16px 18px; display:flex; flex-direction:column; gap:8px}
+.cols.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){ .cols.four{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:520px){ .cols.four{grid-template-columns:1fr} }
+.iana{display:grid; grid-template-columns:minmax(0,14rem) 1fr; gap:22px; align-items:center}
+.iana img{width:100%; border-radius:14px; border:1px solid var(--line); display:block}
+.iana-text{display:flex; flex-direction:column; gap:12px; min-width:0}
+@media (max-width:620px){ .iana{grid-template-columns:1fr} .iana img{max-width:14rem} }
+.panel h3{font-size:var(--step-0); font-family:var(--font-body); font-weight:700; color:var(--accent)}
+.formula{
+  font-family:var(--font-display); font-size:var(--step-1); background:var(--accent-soft); border-left:4px solid var(--accent);
+  padding:14px 18px; border-radius:6px; max-width:52ch;
+}
+.formula em{color:var(--accent); font-style:normal; font-weight:700}
+.compare{display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:14px}
+.compare > div{border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; gap:6px; min-width:0}
+.yes{background:var(--ok-soft); border:1px solid var(--ok)}
+.no{background:var(--warn-soft); border:1px solid var(--warn)}
+.tag{font-size:var(--step--1); font-weight:700; letter-spacing:.04em; text-transform:uppercase}
+.yes .tag{color:var(--ok)} .no .tag{color:var(--warn)}
+.table-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:8px}
+table{border-collapse:collapse; width:100%; min-width:34rem; font-size:var(--step--1)}
+th{background:var(--slate); color:var(--surface); text-align:left; padding:8px 12px; font-weight:600}
+td{padding:9px 12px; border-top:1px solid var(--line); vertical-align:top}
+.story{border:1px solid var(--line); border-radius:10px; overflow:hidden}
+.story div{display:grid; grid-template-columns:9.5rem 1fr; border-top:1px solid var(--line)}
+.story div:first-child{border-top:0}
+.story b{background:var(--surface-2); color:var(--slate); padding:9px 12px; font-size:var(--step--1)}
+.story span{padding:9px 12px; font-size:var(--step--1); min-width:0}
+@media (max-width:520px){ .story div{grid-template-columns:1fr} }
+.flow{display:flex; flex-direction:row; flex-wrap:wrap; gap:10px; align-items:stretch; list-style:none; padding:0; max-width:none}
+.flow li{flex:1 1 7rem; border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:var(--surface-2); display:flex; flex-direction:column; gap:4px; position:relative}
+.flow li:not(:last-child)::after{content:"\2192"; position:absolute; right:-10px; top:50%; transform:translate(50%,-50%); color:var(--muted); font-weight:700; z-index:1}
+@media (max-width:640px){ .flow{flex-direction:column} .flow li{flex:none} .flow li:not(:last-child)::after{content:"\2193"; right:50%; top:auto; bottom:-10px; transform:translate(50%,50%)} }
+.flow li.here{border-color:var(--accent); background:var(--accent-soft)}
+.flow li small{color:var(--muted); line-height:1.4}
+.flow li b{font-family:var(--font-display); font-size:var(--step-0)}
+.flow .chip{align-self:flex-start; font-size:.75rem; font-weight:700; color:var(--accent-ink); background:var(--accent); padding:1px 8px; border-radius:99px; letter-spacing:.03em}
+.diagram{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:16px; overflow-x:auto}
+.diagram svg{display:block; min-width:30rem; width:100%; max-width:40rem; height:auto; margin:0 auto}
+.legend{display:flex; flex-wrap:wrap; gap:8px 20px; font-size:var(--step--1); color:var(--muted)}
+.people{display:grid; grid-template-columns:repeat(auto-fit,minmax(16rem,1fr)); gap:16px}
+.person{border:1px solid var(--line); border-radius:12px; padding:18px; display:flex; gap:14px; align-items:flex-start; background:var(--surface-2)}
+.person > div{min-width:0; display:flex; flex-direction:column; gap:4px}
+.avatar{flex:none; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; font-family:var(--font-display); font-weight:700; font-size:1.2rem; background:var(--accent); color:var(--accent-ink)}
+.avatar.alt{background:var(--slate); color:var(--surface)}
+.note{background:var(--accent-soft); border-radius:10px; padding:14px 18px; max-width:68ch}
+.player{border:1px solid var(--accent); border-radius:12px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; background:var(--accent-soft)}
+.player h3{font-family:var(--font-body); font-size:var(--step-0); color:var(--accent)}
+.player audio{width:100%}
+.player .missing{font-size:var(--step--1); color:var(--muted)}
+.scenes{display:flex; flex-wrap:wrap; gap:8px; list-style:none; padding:0; max-width:none}
+.scenes li{border:1px solid var(--line); border-radius:99px; padding:4px 12px; font-size:var(--step--1); background:var(--surface)}
+.checks{list-style:none; padding:0}
+.checks li{display:flex; gap:10px}
+.checks li::before{content:""; flex:none; width:1.05em; height:1.05em; margin-top:.3em; border:2px solid var(--accent); border-radius:4px}
+button:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.template{border:1px solid var(--line); border-radius:10px; background:#ffffff; color:#24303d; padding:18px 20px; max-height:24rem; overflow:auto; font-size:var(--step--1)}
+.template p{margin:0 0 8px}
+.template table{min-width:0; font-size:inherit}
+.template th{color:#24303d}
+.tracks{gap:6px}
+.track{display:grid; grid-template-columns:minmax(0,15rem) 1fr; gap:4px 14px; align-items:center; padding:6px 0; border-top:1px solid var(--line)}
+.track:first-child{border-top:0}
+.track span{font-weight:600; font-size:var(--step--1); color:var(--ink)}
+.track audio{width:100%; min-width:0}
+.track .missing{grid-column:2}
+@media (max-width:560px){ .track{grid-template-columns:1fr} .track .missing{grid-column:1} }
+.actions{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+.status{font-size:var(--step--1); color:var(--ok)}
+.sign{display:flex; align-items:center; gap:12px; margin-top:6px}
+.sign .avatar{width:44px; height:44px; font-size:1rem}
+.sign small{display:block; color:var(--muted)}
+.sign b{color:var(--slate)}
+nav.controls{
+  position:sticky; bottom:0; z-index:5; background:var(--bg); border-top:1px solid var(--line);
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:10px calc(10px + env(safe-area-inset-bottom,0px));
+}
+.controls-inner{max-width:62rem; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:12px}
+button{
+  font:inherit; font-weight:700; border-radius:10px; padding:10px 18px; cursor:pointer; border:2px solid var(--accent);
+  background:var(--surface); color:var(--accent);
+}
+a.button{display:inline-block; text-decoration:none; font-weight:700; border-radius:10px; padding:10px 18px; border:2px solid var(--accent)}
+a.button.primary, button.primary{background:var(--accent); color:var(--accent-ink)}
+button:disabled{opacity:.4; cursor:default}
+.dots{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; flex:1; min-width:0}
+.dots button{width:12px; height:12px; padding:0; border-radius:50%; border:2px solid var(--line); background:var(--surface)}
+.dots button.on{background:var(--accent); border-color:var(--accent)}
+.dots button.done{border-color:var(--accent)}
+@media (max-width:560px){ .dots{display:none} button{padding:10px 14px} }
+@media (prefers-reduced-motion:reduce){ .bar span{transition:none} }
+
+
+.cols.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){ .cols.three{grid-template-columns:1fr} }
+.datos td.hl{background:var(--warn-soft); color:var(--warn); font-weight:600}
+.datos{min-width:30rem}
+.narrow{max-width:24rem}
+.narrow table{min-width:0}
+.diagram.mid svg{max-width:52rem; min-width:40rem}
+.diagram.wide svg{max-width:none; min-width:46rem}
+.diagram.small svg{max-width:17rem; min-width:14rem}
+
+.code-wrap{position:relative; margin:0.4rem 0 1rem}
+pre.code{background:#f5f8fb; border:1px solid #d5dee8; border-radius:10px; padding:0.9rem 1rem; overflow:auto; font-family:ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size:0.86rem; line-height:1.5; color:#24303d; margin:0; white-space:pre}
+pre.code .kw{color:#1d5f8f; font-weight:700}
+pre.code .ty{color:#7a4fa0}
+pre.code .st{color:#9a4d16}
+pre.code .cm{color:#6b7787; font-style:italic}
+.code-wrap .copy{position:absolute; top:6px; right:6px; font-size:0.75rem; padding:4px 10px; min-height:0}
+.sqlerror{background:var(--warn-soft); color:var(--warn); border-radius:8px; padding:0.6rem 0.9rem; font-family:ui-monospace, Consolas, monospace; font-size:0.82rem; margin:0.3rem 0 1rem; overflow-wrap:anywhere}
+.sqlerror strong{font-family:inherit}
+table.resultado td{white-space:nowrap}
+.mapa{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.8rem; margin:0.8rem 0 1rem}
+.mapa .grupo{border:1.5px solid #b8cfe0; border-radius:12px; padding:0.8rem; background:var(--surface)}
+.mapa .grupo b{display:block; color:var(--accent); margin-bottom:0.2rem}
+.mapa .grupo small{display:block; color:var(--muted); margin-bottom:0.5rem}
+.mapa .chip{display:inline-block; border-radius:999px; padding:2px 10px; margin:2px 4px 2px 0; background:#e3eef7; color:#1d5f8f; font-family:ui-monospace, Consolas, monospace; font-size:0.8rem; font-weight:700}
+.mapa .chip.on{background:#f2b632; color:#3a2a00}
+.mapa .grupo.on{border-color:var(--accent); box-shadow:0 0 0 2px rgba(35,111,161,.15)}
+@media (max-width:760px){ .mapa{grid-template-columns:1fr} }
+.cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){ .cols.two{grid-template-columns:1fr} }
+.figura img{width:100%; height:auto; border:1px solid #d5dee8; border-radius:10px; background:#fff}
+table.reglas{min-width:38rem}
+table.reglas td:first-child{white-space:nowrap}
+
+.res-scroll{max-height:22rem; overflow:auto; border-radius:10px; margin-bottom:1rem}
+.res-scroll .table-wrap{margin:0}
+.venn{display:block; width:100%; max-width:15rem; height:auto; margin:0.2rem 0 0.6rem}
+.venns{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0.8rem; margin:0.6rem 0 1rem}
+.venns .panel{padding:0.8rem}
+.venns b{display:block; color:var(--accent); font-family:ui-monospace, Consolas, monospace; font-size:0.9rem}
+.venns small{display:block; color:var(--muted); line-height:1.4}
+@media (max-width:760px){ .venns{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.lado{display:grid; grid-template-columns:minmax(0,15rem) minmax(0,1fr); gap:1.2rem; align-items:start}
+@media (max-width:760px){ .lado{grid-template-columns:1fr} }
+.pregunta{border-left:4px solid var(--accent); background:var(--surface); border-radius:0 10px 10px 0; padding:0.7rem 1rem; margin:0.4rem 0 1rem; font-style:italic}
+.pregunta small{display:block; font-style:normal; color:var(--muted); margin-top:0.2rem}
+ul.preguntas{list-style:none; padding:0; margin:0.4rem 0 1rem}
+ul.preguntas li{border-left:4px solid var(--accent); background:var(--surface); border-radius:0 10px 10px 0; padding:0.6rem 1rem; margin:0 0 0.6rem}
+.nota-julian{background:#eef5ea; color:#2f5a23; border-radius:8px; padding:0.6rem 0.9rem; margin:0.3rem 0 1rem}
+.nota-julian b{display:block}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="top-row">
+      <span class="course">Bases de Datos · Taller</span>
+      <span class="section-name" id="sectionName">Bienvenida</span>
+    </div>
+    <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+  </div>
+</header>
+
+<main id="slides">
+
+  <section class="slide" data-id="bienvenida" data-section="Bienvenida">
+    <p class="eyebrow">Taller</p>
+    <h1>Las preguntas de Catalina</h1>
+    
+    <p class="lead">Consultas en SQL sobre el núcleo de Mi plata en orden.</p>
+    <p>Apreciados estudiantes:</p>
+    <p>Catalina ya tiene sus tablas creadas y pobladas, y ahora quiere usarlas para entender su dinero. En este taller van a responder sus preguntas con consultas sobre el núcleo que construyeron en el taller del modelo físico: van a unir tablas, encontrar lo que falta, resumir por categoría, por persona y por mes, comparar con subconsultas y guardar consultas en vistas.</p>
+    <p>Las preguntas están organizadas en seis grupos, en el mismo orden de la sesión. Al final hay un reto para quienes terminen antes y una estructura sugerida para organizar el script.</p>
+    <div class="note">Si quieren repasar algún ejemplo, la sesión está disponible aquí: <a href="https://dacocursos-eng.github.io/basesdedatos/mi-plata-en-orden/consultas.html" target="_blank" rel="noopener">Consultas en SQL</a>.</div>
+
+  </section>
+
+  <section class="slide" data-id="preparar" data-section="Antes de empezar">
+    <p class="eyebrow">Antes de empezar</p>
+    <h2>La base de datos del taller</h2>
+    
+    <p>Van a trabajar sobre la base de datos del taller del modelo físico, con las siete tablas del núcleo y los datos que registraron. Empiecen el script con estas líneas:</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code1">Copiar</button><pre class="code" id="code1"><code><span class="kw">USE</span> mi_plata_taller;
+<span class="kw">SET</span> NAMES utf8mb4;</code></pre></div>
+    <p>Si usaron otro nombre para la base de datos, cámbienlo en la primera línea. Pueden escribir y ejecutar las consultas en MySQL Workbench o en la consola de MySQL.</p>
+    <p>Recuerden las siete tablas del núcleo y sus relaciones, porque el diagrama indica qué columnas se emparejan en cada unión:</p>
+    <div class="diagram wide" role="img" aria-label="Las siete tablas del núcleo: ciudad, persona, categoria, tipo_cuenta, moneda, cuenta y movimiento, con sus llaves primarias, sus llaves foráneas y sus relaciones de uno a muchos."><svg viewBox="0 0 1080 690" xmlns="http://www.w3.org/2000/svg" font-family="Source Sans 3, Arial, sans-serif"><g fill="none" stroke="currentColor" stroke-width="2" style="color:var(--slate)"><polyline points="250.0,64.0 380.0,64.0" fill="none"/><line x1="264.0" y1="52.0" x2="264.0" y2="76.0"/><line x1="274.0" y1="52.0" x2="274.0" y2="76.0"/><line x1="362.0" y1="64.0" x2="380.0" y2="49.0"/><line x1="362.0" y1="64.0" x2="380.0" y2="79.0"/><circle cx="350.0" cy="64.0" r="8" fill="var(--surface)"/><polyline points="610.0,80.0 740.0,80.0" fill="none"/><line x1="624.0" y1="68.0" x2="624.0" y2="92.0"/><circle cx="640.0" cy="80.0" r="8" fill="var(--surface)"/><line x1="722.0" y1="80.0" x2="740.0" y2="65.0"/><line x1="722.0" y1="80.0" x2="740.0" y2="95.0"/><circle cx="710.0" cy="80.0" r="8" fill="var(--surface)"/><polyline points="495.0,252.0 495.0,330.0" fill="none"/><line x1="507.0" y1="266.0" x2="483.0" y2="266.0"/><line x1="507.0" y1="276.0" x2="483.0" y2="276.0"/><line x1="495.0" y1="312.0" x2="510.0" y2="330.0"/><line x1="495.0" y1="312.0" x2="480.0" y2="330.0"/><circle cx="495.0" cy="300.0" r="8" fill="var(--surface)"/><polyline points="250.0,380.0 380.0,380.0" fill="none"/><line x1="264.0" y1="368.0" x2="264.0" y2="392.0"/><line x1="274.0" y1="368.0" x2="274.0" y2="392.0"/><line x1="362.0" y1="380.0" x2="380.0" y2="365.0"/><line x1="362.0" y1="380.0" x2="380.0" y2="395.0"/><circle cx="350.0" cy="380.0" r="8" fill="var(--surface)"/><polyline points="250.0,540.0 380.0,540.0" fill="none"/><line x1="264.0" y1="528.0" x2="264.0" y2="552.0"/><line x1="274.0" y1="528.0" x2="274.0" y2="552.0"/><line x1="362.0" y1="540.0" x2="380.0" y2="525.0"/><line x1="362.0" y1="540.0" x2="380.0" y2="555.0"/><circle cx="350.0" cy="540.0" r="8" fill="var(--surface)"/><polyline points="610.0,380.0 740.0,380.0" fill="none"/><line x1="624.0" y1="368.0" x2="624.0" y2="392.0"/><line x1="634.0" y1="368.0" x2="634.0" y2="392.0"/><line x1="722.0" y1="380.0" x2="740.0" y2="365.0"/><line x1="722.0" y1="380.0" x2="740.0" y2="395.0"/><circle cx="710.0" cy="380.0" r="8" fill="var(--surface)"/><polyline points="855.0,184.0 855.0,330.0" fill="none"/><line x1="867.0" y1="198.0" x2="843.0" y2="198.0"/><line x1="867.0" y1="208.0" x2="843.0" y2="208.0"/><line x1="855.0" y1="312.0" x2="870.0" y2="330.0"/><line x1="855.0" y1="312.0" x2="840.0" y2="330.0"/><circle cx="855.0" cy="300.0" r="8" fill="var(--surface)"/><polyline points="970.0,50.0 1020.0,50.0 1020.0,150.0 970.0,150.0" fill="none"/><line x1="984.0" y1="38.0" x2="984.0" y2="62.0"/><circle cx="1000.0" cy="50.0" r="8" fill="var(--surface)"/><line x1="988.0" y1="150.0" x2="970.0" y2="165.0"/><line x1="988.0" y1="150.0" x2="970.0" y2="135.0"/><circle cx="1000.0" cy="150.0" r="8" fill="var(--surface)"/><rect x="20" y="20" width="230" height="94" rx="8" fill="var(--surface)"/><line x1="20" y1="54" x2="250" y2="54"/><line x1="60" y1="54" x2="60" y2="114" stroke-width="1"/><rect x="380" y="20" width="230" height="226" rx="8" fill="var(--surface)"/><line x1="380" y1="54" x2="610" y2="54"/><line x1="420" y1="54" x2="420" y2="246" stroke-width="1"/><rect x="740" y="20" width="230" height="160" rx="8" fill="var(--surface)"/><line x1="740" y1="54" x2="970" y2="54"/><line x1="780" y1="54" x2="780" y2="180" stroke-width="1"/><rect x="20" y="330" width="230" height="116" rx="8" fill="var(--surface)"/><line x1="20" y1="364" x2="250" y2="364"/><line x1="60" y1="364" x2="60" y2="446" stroke-width="1"/><rect x="20" y="500" width="230" height="94" rx="8" fill="var(--surface)"/><line x1="20" y1="534" x2="250" y2="534"/><line x1="60" y1="534" x2="60" y2="594" stroke-width="1"/><rect x="380" y="330" width="230" height="314" rx="8" fill="var(--surface)"/><line x1="380" y1="364" x2="610" y2="364"/><line x1="420" y1="364" x2="420" y2="644" stroke-width="1"/><rect x="740" y="330" width="230" height="248" rx="8" fill="var(--surface)"/><line x1="740" y1="364" x2="970" y2="364"/><line x1="780" y1="364" x2="780" y2="578" stroke-width="1"/></g><g fill="var(--ink)"><text x="315" y="46" text-anchor="middle" fill="var(--muted)" font-size="15">ubica</text><text x="675" y="62" text-anchor="middle" fill="var(--muted)" font-size="15">crea</text><text x="510" y="294" text-anchor="start" fill="var(--muted)" font-size="15">posee</text><text x="315" y="362" text-anchor="middle" fill="var(--muted)" font-size="15">clasifica</text><text x="315" y="522" text-anchor="middle" fill="var(--muted)" font-size="15">se maneja en</text><text x="675" y="362" text-anchor="middle" fill="var(--muted)" font-size="15">registra</text><text x="868" y="262" text-anchor="start" fill="var(--muted)" font-size="15">clasifica</text><text x="1030" y="104" text-anchor="start" fill="var(--muted)" font-size="15">agrupa</text><text x="135.0" y="43" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">ciudad</text><text x="40.0" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="70" y="79" font-size="15" text-decoration="underline">id_ciudad</text><text x="70" y="101" font-size="15">nombre</text><text x="495.0" y="43" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">persona</text><text x="400.0" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="430" y="79" font-size="15" text-decoration="underline">id_persona</text><text x="400.0" y="101" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="430" y="101" font-size="15">id_ciudad</text><text x="430" y="123" font-size="15">nombres</text><text x="430" y="145" font-size="15">apellidos</text><text x="430" y="167" font-size="15">correo</text><text x="430" y="189" font-size="15">celular</text><text x="430" y="211" font-size="15">fecha_registro</text><text x="430" y="233" font-size="15">tope_gasto_hormiga</text><text x="855.0" y="43" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">categoria</text><text x="760.0" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="790" y="79" font-size="15" text-decoration="underline">id_categoria</text><text x="760.0" y="101" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="790" y="101" font-size="15">id_categoria_padre</text><text x="760.0" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="790" y="123" font-size="15">id_persona</text><text x="790" y="145" font-size="15">nombre</text><text x="790" y="167" font-size="15">naturaleza</text><text x="135.0" y="353" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">tipo_cuenta</text><text x="40.0" y="389" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="70" y="389" font-size="15" text-decoration="underline">id_tipo_cuenta</text><text x="70" y="411" font-size="15">nombre</text><text x="70" y="433" font-size="15">clase</text><text x="135.0" y="523" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">moneda</text><text x="40.0" y="559" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="70" y="559" font-size="15" text-decoration="underline">codigo_moneda</text><text x="70" y="581" font-size="15">nombre</text><text x="495.0" y="353" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">cuenta</text><text x="400.0" y="389" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="430" y="389" font-size="15" text-decoration="underline">id_cuenta</text><text x="400.0" y="411" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="430" y="411" font-size="15">id_persona</text><text x="400.0" y="433" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="430" y="433" font-size="15">id_tipo_cuenta</text><text x="400.0" y="455" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="430" y="455" font-size="15">codigo_moneda</text><text x="430" y="477" font-size="15">nombre</text><text x="430" y="499" font-size="15">ultimos_cuatro</text><text x="430" y="521" font-size="15">saldo_inicial</text><text x="430" y="543" font-size="15">fecha_saldo_inicial</text><text x="430" y="565" font-size="15">estado</text><text x="430" y="587" font-size="15">cupo</text><text x="430" y="609" font-size="15">dia_corte</text><text x="430" y="631" font-size="15">dia_pago</text><text x="855.0" y="353" text-anchor="middle" font-weight="700" font-size="16" fill="var(--accent)">movimiento</text><text x="760.0" y="389" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">PK</text><text x="790" y="389" font-size="15" text-decoration="underline">id_movimiento</text><text x="760.0" y="411" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="790" y="411" font-size="15">id_cuenta</text><text x="760.0" y="433" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">FK</text><text x="790" y="433" font-size="15">id_categoria</text><text x="790" y="455" font-size="15">fecha_ocurrencia</text><text x="790" y="477" font-size="15">fecha_registro</text><text x="790" y="499" font-size="15">valor</text><text x="790" y="521" font-size="15">descripcion</text><text x="790" y="543" font-size="15">numero_cuotas</text><text x="790" y="565" font-size="15">tasa_interes</text></g></svg></div><div class="legend"><span>PK: llave primaria (subrayada)</span><span>FK: llave foránea</span><span>Círculo: cero</span><span>Barra: uno</span><span>Pata de gallo: muchos</span></div>
+    <div class="note">Si su script del taller anterior quedó incompleto, pueden terminarlo primero con ayuda de la <a href="https://dacocursos-eng.github.io/basesdedatos/mi-plata-en-orden/solucion_fisico.html" target="_blank" rel="noopener">solución de Julián del modelo físico</a>.</div>
+
+  </section>
+
+  <section class="slide" data-id="datos" data-section="Antes de empezar">
+    <p class="eyebrow">Antes de empezar</p>
+    <h2>Los datos que necesitan las preguntas</h2>
+    
+    <p>Algunas preguntas buscan lo que falta, como las cuentas sin movimientos, y otras resumen por mes. Para que todas muestren resultados, revisen que sus datos tengan lo siguiente y agreguen con <code>INSERT</code> lo que haga falta:</p>
+    <div class="table-wrap"><table class="reglas">
+      <thead><tr><th>Sus datos deben tener</th><th>Para qué preguntas</th></tr></thead>
+      <tbody>
+        <tr><td>Al menos tres personas, y una de ellas sin movimientos</td><td>Las personas con sus movimientos, y los resúmenes por persona.</td></tr>
+        <tr><td>Una ciudad sin personas</td><td>Las ciudades sin personas registradas.</td></tr>
+        <tr><td>Al menos una cuenta sin movimientos</td><td>Las cuentas sin movimientos y el conteo de movimientos por cuenta.</td></tr>
+        <tr><td>Una categoría propia de una persona, y una persona sin categorías propias</td><td>Las personas con sus categorías.</td></tr>
+        <tr><td>Subcategorías de una categoría principal</td><td>El reto del gasto por categoría principal.</td></tr>
+        <tr><td>Una categoría de gasto sin movimientos</td><td>Las categorías que no se han usado.</td></tr>
+        <tr><td>Movimientos de ingreso y de gasto en al menos dos meses</td><td>Los resúmenes por mes y la comparación entre meses.</td></tr>
+        <tr><td>Una compra a más de una cuota con tarjeta de crédito</td><td>Las compras a cuotas.</td></tr>
+        <tr><td>Algunos movimientos registrados uno o más días después de ocurrir</td><td>Los movimientos registrados tarde.</td></tr>
+        <tr><td>Una persona con tope de gasto hormiga y gastos pequeños por debajo del tope</td><td>El reto de los gastos hormiga.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Escriban esos INSERT en la primera sección del script, para que el script completo se pueda ejecutar de nuevo sobre la base de datos del taller anterior.</p>
+
+  </section>
+
+  <section class="slide" data-id="como" data-section="Antes de empezar">
+    <p class="eyebrow">Antes de empezar</p>
+    <h2>Cómo responder cada pregunta</h2>
+    
+    <p>Cada pregunta está escrita como la haría Catalina. Para cada una:</p>
+    <ul class="checks">
+      <li>copien la pregunta en el script como comentario;</li>
+      <li>escriban la consulta que la responde y ejecútenla;</li>
+      <li>revisen el resultado contra sus datos: si Catalina hiciera la cuenta a mano, ¿le daría lo mismo?;</li>
+      <li>copien debajo, como comentario, las primeras filas del resultado o una frase con lo que encontraron.</li>
+    </ul>
+    <p>Cuando una pregunta nombre un mes o un valor, como octubre de 2026 o 300.000 pesos, cámbienlo por uno que tenga sentido con sus datos.</p>
+    <p>En la sesión están los pasos para construir una consulta por partes: las columnas, las tablas, las uniones, los filtros, los grupos y el orden. Ejecuten la consulta después de cada paso, así es más fácil encontrar dónde cambia el resultado.</p>
+
+  </section>
+
+  <section class="slide" data-id="unir" data-section="Las preguntas de Catalina">
+    <p class="eyebrow">Las preguntas de Catalina</p>
+    <h2>Unir tablas</h2>
+    
+    <p>Para estas preguntas los datos están en varias tablas, y cada movimiento tiene pareja en las tablas que se unen. Para responderlas van a usar INNER JOIN.</p>
+    <ul class="preguntas"><li>Quiero ver todos los movimientos con su fecha, su descripción, su valor, el nombre de la categoría y si es un ingreso o un gasto, del más reciente al más antiguo.</li><li>Para cada movimiento quiero ver también el nombre de la cuenta y el nombre completo de la persona dueña de la cuenta.</li><li>Quiero ver las compras a más de una cuota hechas con tarjeta de crédito: la persona, la tarjeta, la descripción, el valor, el número de cuotas y la tasa de interés.</li></ul>
+
+  </section>
+
+  <section class="slide" data-id="falta" data-section="Las preguntas de Catalina">
+    <p class="eyebrow">Las preguntas de Catalina</p>
+    <h2>Lo que falta</h2>
+    
+    <p>Estas preguntas incluyen filas que no tienen pareja en otra tabla. Para responderlas van a usar LEFT JOIN y RIGHT JOIN.</p>
+    <ul class="preguntas"><li>Quiero ver todas las cuentas con sus movimientos, incluidas las cuentas que todavía no tienen movimientos.</li><li>¿Qué cuentas no tienen ningún movimiento registrado? Quiero ver también de quién es cada una.</li><li>¿En qué ciudades no tenemos todavía personas registradas?</li><li>Quiero ver todas las personas con sus movimientos. Las personas que todavía no tienen movimientos también deben aparecer.</li></ul>
+
+  </section>
+
+  <section class="slide" data-id="resumir" data-section="Las preguntas de Catalina">
+    <p class="eyebrow">Las preguntas de Catalina</p>
+    <h2>Resumir</h2>
+    
+    <p>Estas preguntas convierten muchas filas en totales, promedios y conteos. Para responderlas van a usar funciones de agregación, GROUP BY y HAVING.</p>
+    <ul class="preguntas"><li>Separando ingresos y gastos: ¿cuántos movimientos hay, cuánto suman, cuál es el valor promedio, el más bajo y el más alto?</li><li>¿Cuánto se ha gastado en cada categoría? Quiero verlas de la que tiene más gasto a la que tiene menos.</li><li>¿Cuánto ha recibido y cuánto ha gastado cada persona?</li><li>¿Cuántos movimientos tiene cada cuenta? Las cuentas sin movimientos deben aparecer con cero.</li><li>¿En qué categorías el gasto total supera los 300.000 pesos? Pueden cambiar el valor de acuerdo con sus datos.</li></ul>
+
+  </section>
+
+  <section class="slide" data-id="mes" data-section="Las preguntas de Catalina">
+    <p class="eyebrow">Las preguntas de Catalina</p>
+    <h2>Por mes</h2>
+    
+    <p>Estas preguntas usan las fechas de los movimientos. Para responderlas van a usar funciones de fecha.</p>
+    <ul class="preguntas"><li>¿Cuánto se gastó en cada mes?</li><li>Para cada persona quiero ver cuánto gastó en cada mes, en orden cronológico.</li><li>¿Qué movimientos se registraron uno o más días después de la fecha en que ocurrieron, y cuántos días después?</li></ul>
+
+  </section>
+
+  <section class="slide" data-id="comparar" data-section="Las preguntas de Catalina">
+    <p class="eyebrow">Las preguntas de Catalina</p>
+    <h2>Comparar</h2>
+    
+    <p>En estas preguntas una consulta necesita el resultado de otra. Para responderlas van a usar subconsultas.</p>
+    <ul class="preguntas"><li>¿Qué gastos tienen un valor mayor que el promedio de todos los gastos?</li><li>¿Qué personas tienen al menos una tarjeta de crédito?</li><li>¿Qué categorías de gasto no se han usado nunca en un movimiento?</li><li>¿Cuál es el gasto mensual promedio de cada persona?</li></ul>
+
+  </section>
+
+  <section class="slide" data-id="guardar" data-section="Las preguntas de Catalina">
+    <p class="eyebrow">Las preguntas de Catalina</p>
+    <h2>Guardar consultas</h2>
+    
+    <p>Estas preguntas se responden con vistas, y la última combina varias de las técnicas anteriores. Para responderlas van a usar vistas y FULL OUTER JOIN.</p>
+    <ul class="preguntas"><li>Quiero tener a la mano el detalle de los movimientos, con la persona, la cuenta, la categoría y su naturaleza, sin escribir cada vez todas las uniones. Con esa vista quiero saber cuánto gastó cada persona en octubre de 2026.</li><li>Quiero otra vista con el resumen mensual de cada persona: el mes, el total de ingresos y el total de gastos. Con ella quiero ver los meses en que una persona gastó más de lo que recibió.</li><li>Quiero comparar octubre y noviembre de 2026: una sola lista con las categorías que tuvieron movimientos en alguno de los dos meses y el total de cada mes, incluidas las que solo tuvieron movimientos en uno de ellos.</li></ul>
+
+  </section>
+
+  <section class="slide" data-id="reto" data-section="El reto">
+    <p class="eyebrow">El reto</p>
+    <h2>Reto</h2>
+    
+    <p>Para quienes terminen antes, Catalina tiene tres preguntas más. Cada una combina varias técnicas de la sesión.</p>
+    <ul class="preguntas"><li>Un gasto hormiga es un gasto con un valor menor o igual al tope que definió la persona. ¿Cuántos gastos hormiga tuvo cada persona en cada mes, y cuánto sumaron?</li><li>¿Cuánto se gastó en cada categoría principal, sumando lo que se gastó en sus subcategorías?</li><li>¿Qué personas gastaron en octubre de 2026 más que el promedio de gasto de octubre de todas las personas?</li></ul>
+
+  </section>
+
+  <section class="slide" data-id="revisar" data-section="La revisión">
+    <p class="eyebrow">La revisión</p>
+    <h2>Preguntas para revisar las consultas</h2>
+    
+    <p>Antes de dar por terminado el script, revisen sus consultas con estas preguntas:</p>
+    <ul class="checks">
+      <li>¿Cada consulta se ejecuta sin errores y responde exactamente lo que preguntó Catalina?</li>
+      <li>¿Las condiciones de cada unión igualan una llave foránea con la llave primaria a la que hace referencia?</li>
+      <li>¿Usaron LEFT JOIN en las preguntas que piden incluir las filas sin pareja, e INNER JOIN en las demás?</li>
+      <li>¿Las condiciones sobre las filas están en el WHERE y las condiciones sobre totales, en el HAVING?</li>
+      <li>¿Cada columna del SELECT de una consulta agrupada está en el GROUP BY o dentro de una función de agregación?</li>
+      <li>¿Los totales coinciden con una cuenta hecha a mano sobre unos pocos datos?</li>
+      <li>¿Los resúmenes mezclan movimientos en monedas distintas? Si es así, ¿cómo lo resolverían?</li>
+    </ul>
+
+  </section>
+
+  <section class="slide" data-id="estructura" data-section="La revisión">
+    <p class="eyebrow">La revisión</p>
+    <h2>Una estructura sugerida para el script</h2>
+    
+    <p>Les comparto una estructura para organizar el script por secciones. Es una propuesta: si su grupo prefiere organizarlo de otra manera, tienen toda la libertad de hacerlo.</p>
+    <div class="code-wrap"><button type="button" class="copy" data-copy="code2">Copiar</button><pre class="code" id="code2"><code><span class="cm">-- ============================================================</span>
+<span class="cm">-- Mi plata en orden · Consultas (taller)</span>
+<span class="cm">-- Grupo:</span>
+<span class="cm">-- Integrantes:</span>
+<span class="cm">-- ============================================================</span>
+
+<span class="kw">USE</span> mi_plata_taller;
+<span class="kw">SET</span> NAMES utf8mb4;
+
+<span class="cm">-- ------------------------------------------------------------</span>
+<span class="cm">-- Datos adicionales</span>
+<span class="cm">-- (los INSERT que agregaron para que las consultas tengan datos)</span>
+<span class="cm">-- ------------------------------------------------------------</span>
+
+<span class="cm">-- ------------------------------------------------------------</span>
+<span class="cm">-- Unir tablas</span>
+<span class="cm">-- ------------------------------------------------------------</span>
+
+<span class="cm">-- Catalina: &quot;Quiero ver todos los movimientos con su fecha, ...&quot;</span>
+<span class="cm">-- (escriban la consulta y, debajo, como comentario, las primeras</span>
+<span class="cm">--  filas del resultado o lo que encontraron)</span>
+
+<span class="cm">-- ------------------------------------------------------------</span>
+<span class="cm">-- Lo que falta</span>
+<span class="cm">-- ------------------------------------------------------------</span>
+
+<span class="cm">-- ------------------------------------------------------------</span>
+<span class="cm">-- Resumir</span>
+<span class="cm">-- ------------------------------------------------------------</span>
+
+<span class="cm">-- ------------------------------------------------------------</span>
+<span class="cm">-- Por mes</span>
+<span class="cm">-- ------------------------------------------------------------</span>
+
+<span class="cm">-- ------------------------------------------------------------</span>
+<span class="cm">-- Comparar</span>
+<span class="cm">-- ------------------------------------------------------------</span>
+
+<span class="cm">-- ------------------------------------------------------------</span>
+<span class="cm">-- Guardar consultas</span>
+<span class="cm">-- ------------------------------------------------------------</span></code></pre></div>
+
+  </section>
+
+  <section class="slide" data-id="cierre" data-section="Cierre">
+    <p class="eyebrow">Cierre</p>
+    <h2>Para continuar</h2>
+    
+    <p>Cuando terminen, comparen su trabajo con la solución de Julián. Julián respondió las mismas preguntas con sus propios datos, así que los resultados van a ser distintos de los suyos; lo que les propongo comparar es cómo está construida cada consulta: qué tablas une, qué tipo de unión usa, dónde filtra y cómo agrupa.</p>
+    <p><a class="button primary" href="https://dacocursos-eng.github.io/basesdedatos/mi-plata-en-orden/solucion_consultas.html" target="_blank" rel="noopener">Ver la solución de Julián</a></p>
+    <p>Guarden el script, porque las mismas técnicas les sirven para las consultas de la tercera entrega.</p>
+    <p>Quedo atenta a sus preguntas.</p>
+    <div class="sign"><span class="avatar">DA</span><div><small>Saludos,</small><b>Diana Angélica</b></div></div>
+
+  </section>
+
+</main>
+
+<nav class="controls" aria-label="Navegación del taller">
+  <div class="controls-inner">
+    <button type="button" id="prev">Anterior</button>
+    <div class="dots" id="dots"></div>
+    <button type="button" class="primary" id="next">Siguiente</button>
+  </div>
+</nav>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var bar = document.getElementById('bar');
+  var dots = document.getElementById('dots');
+  var sectionName = document.getElementById('sectionName');
+  var current = 0;
+  var KEY = 'taller-consultas-diapositiva';
+  var store = {
+    get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set: function(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  };
+  slides.forEach(function(s, i){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', s.querySelector('h1,h2').textContent);
+    b.addEventListener('click', function(){ go(i, true); });
+    dots.appendChild(b);
+  });
+  function go(i, focus){
+    if (i < 0 || i >= slides.length) return;
+    current = i;
+    slides.forEach(function(s, j){ s.hidden = j !== i; });
+    Array.prototype.forEach.call(dots.children, function(d, j){
+      d.classList.toggle('on', j === i);
+      d.classList.toggle('done', j < i);
+      if (j === i) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+    });
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    sectionName.textContent = slides[i].getAttribute('data-section');
+    var id = slides[i].getAttribute('data-id');
+    if (location.hash !== '#' + id) { try { history.replaceState(null, '', '#' + id); } catch(e){ location.hash = id; } }
+    store.set(KEY, id);
+    window.scrollTo(0, 0);
+    if (focus) { var h = slides[i].querySelector('h1,h2'); h.setAttribute('tabindex','-1'); h.focus({preventScroll:true}); }
+  }
+  function indexOf(id){
+    for (var i = 0; i < slides.length; i++) if (slides[i].getAttribute('data-id') === id) return i;
+    return -1;
+  }
+  prev.addEventListener('click', function(){ go(current - 1, true); });
+  next.addEventListener('click', function(){ go(current + 1, true); });
+  document.addEventListener('keydown', function(e){
+    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
+    if (e.key === 'ArrowRight') go(current + 1, true);
+    if (e.key === 'ArrowLeft') go(current - 1, true);
+  });
+  window.addEventListener('hashchange', function(){
+    var i = indexOf(location.hash.slice(1));
+    if (i >= 0 && i !== current) go(i, false);
+  });
+  var start = indexOf(location.hash.slice(1));
+  if (start < 0) start = indexOf(store.get(KEY) || '');
+  go(start < 0 ? 0 : start, false);
+
+  var status = document.getElementById('copyStatus');
+  var tpl = document.getElementById('plantilla');
+  (document.getElementById('copyTemplate') || document.createElement('i')).addEventListener('click', function(){
+    var html = tpl.innerHTML, text = tpl.innerText;
+    function done(){ status.textContent = 'Formato copiado. Péguenlo en su documento.'; }
+    function fallback(){
+      var r = document.createRange(); r.selectNodeContents(tpl);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      var ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+      if (ok) { sel.removeAllRanges(); done(); }
+      else { status.textContent = 'El formato quedó seleccionado; cópienlo con Ctrl+C o Cmd+C.'; }
+    }
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        var item = new ClipboardItem({
+          'text/html': new Blob([html], {type:'text/html'}),
+          'text/plain': new Blob([text], {type:'text/plain'})
+        });
+        navigator.clipboard.write([item]).then(done, fallback);
+      } else { fallback(); }
+    } catch(e){ fallback(); }
+  });
+})();
+</script>
+
+<script>
+(function(){
+  document.querySelectorAll('.copy[data-copy]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var t = document.getElementById(b.getAttribute('data-copy')).innerText;
+      function ok(){ var o = b.textContent; b.textContent = 'Copiado'; setTimeout(function(){ b.textContent = o; }, 1500); }
+      try {
+        if (navigator.clipboard) { navigator.clipboard.writeText(t).then(ok, function(){ sel(); }); } else { sel(); }
+      } catch(e){ sel(); }
+      function sel(){ var r = document.createRange(); r.selectNodeContents(document.getElementById(b.getAttribute('data-copy'))); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Seleccionado: Ctrl+C'; }
+    });
+  });
+})();
+</script>
+</body>
+</html>
